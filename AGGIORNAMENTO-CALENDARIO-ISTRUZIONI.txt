@@ -1,0 +1,13 @@
+ATHERYON - CALENDARIO A SCORRIMENTO (MODIFICA DESIGN/UX)
+
+Comportamento aggiornato:
+- Quando si apre l'app dopo il login, mostra prima il calendario, centrato sul giorno corrente e con OGGI evidenziato.
+- Lista date a scorrimento verticale; scorrendo su/giù si naviga attraverso i giorni e i mesi.
+- Toccare una data apre la pagina consegne per quella data, con Mattina/Pomeriggio/Notte e le schede ricoverati.
+- Campo data "Vai a una data lontana" consente selezione rapida di date remote e apre direttamente il giorno scelto.
+- Pulsante Oggi riporta alla data corrente.
+- Colori, logo e stile preesistenti sono mantenuti.
+
+Il progetto è basato sullo ZIP Atheryon-v2-aggiornamento fornito. Modificati src/main.jsx e src/style.css.
+
+NOTA TEST: non è stato possibile completare npm install/build in questa sessione (timeout durante installazione dipendenze). Prima del deploy, eseguire npm run build in un ambiente con accesso alle dipendenze.

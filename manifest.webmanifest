@@ -1,0 +1,10 @@
+{
+  "name": "Atheryon",
+  "short_name": "Atheryon",
+  "description": "Consegne e pazienti ricoverati",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f7f9",
+  "theme_color": "#172b3a",
+  "icons": []
+}

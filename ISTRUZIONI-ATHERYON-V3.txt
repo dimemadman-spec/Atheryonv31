@@ -1,0 +1,15 @@
+ATHERYON V3 — PACCHETTO AGGIORNATO
+Include: calendario a scorrimento (giorno corrente in apertura, date remote tramite date picker), logo originale e icone, note infermieristiche, cancellazione definitiva ricoverato via RPC, registrazione con codice, riepilogo consegne del giorno precedente per medici e infermieri con copia negli appunti.
+
+IMPORTANTE — non caricare ancora dati clinici reali finché non verifichiamo le policy RLS, il flusso di iscrizione e il test di compilazione.
+
+INSTALLAZIONE / AGGIORNAMENTO
+1) Backup del repository GitHub attuale.
+2) Carica i file del pacchetto aggiornando/sostituendo la struttura in repository (root progetto).
+3) Configurazione Netlify resta npm run build e publish directory dist.
+4) Eseguire la migrazione SQL inclusa in Supabase SQL Editor PRIMA di usare signup codice e note infermieristiche/cancellazione.
+5) Nel file SQL sostituire il codice demo CAMBIA-QUESTO-CODICE-ATHERYON con un codice segreto lungo e privato prima di eseguirlo.
+6) Dopo commit su main Netlify farà il deploy. Testare con paziente fittizio, non dati reali.
+7) Verificare che il riepilogo di ieri mostra sia patient_updates (medici) sia nurse_updates, grouped per ricoverato e con copia.
+
+La build non è stata verificata in questa sessione (non è stato eseguito npm install/npm run build); il pacchetto è una proposta di aggiornamento codice.

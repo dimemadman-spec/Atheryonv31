@@ -1,0 +1,10 @@
+ATHERYON V2 - ISTRUZIONI DI AGGIORNAMENTO
+
+1) Backup: scarica il repository GitHub attuale prima di sostituire i file.
+2) Carica/sostituisci i file del pacchetto in GitHub mantenendo i percorsi.
+3) PRIMA di usare la nuova registrazione/eliminazione/note infermieristiche, apri Supabase SQL Editor ed esegui supabase-v2-migration.sql.
+4) Nel SQL, sostituisci CAMBIA-QUESTO-CODICE-ATHERYON con un codice segreto lungo e personale prima di eseguire. Non usare il codice di esempio. Non condividere il codice qui.
+5) La migration crea il trigger di verifica codice signup, tabella nurse_updates e RPC di eliminazione paziente.
+6) Commit GitHub; Netlify farà il deploy. Testare con un paziente fittizio prima dei dati reali.
+
+Nota sicurezza: la funzione delete elimina paziente e entrambe le tabelle note; è irreversibile. Le RLS di patients e patient_updates devono essere già configurate per authenticated come nel progetto precedente. Prima dell'uso clinico reale, verificare RLS, backup e autorizzazioni con il responsabile IT/privacy.

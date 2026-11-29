@@ -1,0 +1,8 @@
+CORREZIONE V3 - MODULO AGGIUNGI PAZIENTE
+
+Il pulsante era già collegato allo stato showForm, ma mancava completamente il JSX che renderizzava il modulo.
+Questa correzione aggiunge il dialog/modal con nome animale, proprietario, specie, sesso, età e anamnesi/motivo ricovero.
+Il form utilizza la funzione savePatient esistente per inserimento e modifica.
+
+Per aggiornare il sito di test Netlify: sostituire i file del repository GitHub con questo ZIP (estratto), mantenendo le variabili VITE_SUPABASE_* già configurate. Non toccare il sito V1.
+Build non verificata in questo ambiente; fare deploy del sito di test e provare il modulo.

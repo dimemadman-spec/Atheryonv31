@@ -190,6 +190,20 @@ function App() {
       </article>)}</div>}
       </>}
     </main>
+      {showForm && <div className="modal-backdrop" onClick={(e)=>{if(e.target===e.currentTarget){setShowForm(false);setEditing(null);setForm(blankForm());}}}>
+        <section className="modal" role="dialog" aria-modal="true" aria-labelledby="patient-modal-title">
+          <div className="modal-head"><h2 id="patient-modal-title">{editing ? 'Modifica paziente' : 'Nuovo paziente'}</h2><button type="button" className="icon-btn" aria-label="Chiudi" onClick={()=>{setShowForm(false);setEditing(null);setForm(blankForm());}}><X size={19}/></button></div>
+          <form onSubmit={savePatient}>
+            <label>Nome animale<input autoFocus required value={form.animal_name} onChange={e=>setForm(v=>({...v,animal_name:e.target.value}))} placeholder="Nome del paziente"/></label>
+            <label>Proprietario<input value={form.owner_surname} onChange={e=>setForm(v=>({...v,owner_surname:e.target.value}))} placeholder="Nome / cognome proprietario"/></label>
+            <div className="two-col"><label>Specie<input value={form.species} onChange={e=>setForm(v=>({...v,species:e.target.value}))} placeholder="Es. cane, gatto"/></label><label>Sesso<input value={form.sex} onChange={e=>setForm(v=>({...v,sex:e.target.value}))} placeholder="M / F"/></label></div>
+            <label>Età<input value={form.age} onChange={e=>setForm(v=>({...v,age:e.target.value}))} placeholder="Età"/></label>
+            <label>Anamnesi / motivo ricovero<textarea value={form.anamnesis} onChange={e=>setForm(v=>({...v,anamnesis:e.target.value}))} placeholder="Note cliniche iniziali…"/></label>
+            {error && <p className="error">{error}</p>}
+            <div className="modal-actions"><button type="button" className="secondary" onClick={()=>{setShowForm(false);setEditing(null);setForm(blankForm());}}>Annulla</button><button type="submit" className="primary">{editing?'Salva modifiche':'Aggiungi paziente'}</button></div>
+          </form>
+        </section>
+      </div>}
     <footer className="footer"><Activity size={14}/> Atheryon · Strumento interno di consegna</footer>
   </div>;
 }

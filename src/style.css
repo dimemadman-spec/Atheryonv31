@@ -38,3 +38,10 @@
 .schedule-save:disabled{opacity:.5}
 .schedule-hint{font-size:12px;color:#788891;margin:13px 0 0}
 @media(max-width:600px){.main-view-tabs{width:100%}.main-view-tabs button{flex:1;justify-content:center}.staff-schedule{padding:13px}.schedule-controls{align-items:stretch;flex-direction:column}.schedule-row{grid-template-columns:1fr 1fr 65px;gap:7px;padding:8px}.schedule-row label{font-size:12px}.schedule-row input{font-size:13px;padding:9px 7px}.schedule-save{padding:9px 5px}.schedule-head h1{font-size:22px}}
+/* Atheryon - logo contenuto in un quadrato bianco */
+.brand img {
+  object-fit: contain !important;
+  border-radius: 0 !important;
+  background: #ffffff !important;
+  padding: 2px;
+}

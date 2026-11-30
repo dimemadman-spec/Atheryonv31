@@ -61,14 +61,19 @@ function App() {
   async function loadSchedule() {
     if (!session || !supabase) return;
     const { data, error: scheduleError } = await supabase.from('atheryon_staff_shifts').select('*').eq('shift_date', date).eq('shift', scheduleShift).order('role').order('staff_name');
-    if (scheduleError) { setError(scheduleError.message); return; }
-    setScheduleRows((data || []).map(row => ({ ...row, draftKey: row.id })));
+    if (scheduleError) { setError(`Errore caricamento turni: ${scheduleError.message}`); return; }
+    // Preserve unsaved local drafts during realtime refreshes.
+    const persisted = (data || []).map(row => ({ ...row, draftKey: row.id }));
+    setScheduleRows(current => {
+      const drafts = current.filter(row => !row.id && row.staff_name !== undefined);
+      return [...persisted, ...drafts.filter(d => !persisted.some(p => p.draftKey === d.draftKey))];
+    });
   }
   function addScheduleRow(role) {
     setScheduleRows(rows => [...rows, { id: null, draftKey: `new-${role}-${Date.now()}-${Math.random()}`, role, staff_name: '' }]);
   }
   function changeScheduleName(rowKey, staffName) {
-    setScheduleRows(rows => rows.map(row => row.draftKey === rowKey ? { ...row, staff_name: staffName } : row));
+    setScheduleRows(rows => rows.map(row => row.draftKey === rowKey ? { ...row, staff_name: staffName, dirty: true } : row));
   }
   useEffect(() => { loadSchedule(); }, [session, date, scheduleShift]);
   useEffect(() => { loadData(); }, [session]);
@@ -159,14 +164,34 @@ function App() {
   async function saveScheduleRow(row) {
     const staffName = (row.staff_name || '').trim();
     if (!staffName) { setError('Inserisci un nominativo prima di salvare.'); return; }
-    setScheduleBusy(true); setError('');
+    setScheduleBusy(true); setError(''); setNotice('');
     const payload = { shift_date: date, shift: scheduleShift, role: row.role, staff_name: staffName, updated_by: session.user.id };
-    const result = row.id
-      ? await supabase.from('atheryon_staff_shifts').update(payload).eq('id', row.id).select().single()
-      : await supabase.from('atheryon_staff_shifts').insert(payload).select().single();
-    if (result.error) setError(result.error.message);
-    else { setNotice(`Turno salvato: ${row.role} · ${staffName}.`); await loadSchedule(); }
-    setScheduleBusy(false);
+    try {
+      const result = row.id
+        ? await supabase.from('atheryon_staff_shifts').update(payload).eq('id', row.id).select('*').single()
+        : await supabase.from('atheryon_staff_shifts').insert(payload).select('*').single();
+      if (result.error) {
+        // Keep the text/draft visible so the user can correct or retry.
+        setError(`Salvataggio non riuscito (${row.role} · ${staffName}): ${result.error.message}`);
+        return;
+      }
+      if (!result.data || !result.data.id) {
+        setError('Supabase non ha confermato il salvataggio: il nominativo è rimasto in bozza. Riprova.');
+        return;
+      }
+      const saved = { ...result.data, draftKey: result.data.id, dirty: false };
+      setScheduleRows(current => current.map(item => item.draftKey === row.draftKey ? saved : item));
+      setNotice(`Salvataggio confermato: ${row.role} · ${staffName}.`);
+      // Verify the record is readable from the table; don't erase the saved row if refresh fails.
+      const { data: check, error: checkError } = await supabase.from('atheryon_staff_shifts').select('id').eq('id', saved.id).maybeSingle();
+      if (checkError) setError(`Salvato, ma verifica lettura fallita: ${checkError.message}`);
+      else if (!check) setError('Inserimento confermato ma il record non è leggibile dopo il salvataggio. Verificare i permessi.');
+      else await loadSchedule();
+    } catch (e) {
+      setError(`Errore inatteso durante il salvataggio: ${e?.message || String(e)}. Il testo inserito è mantenuto.`);
+    } finally {
+      setScheduleBusy(false);
+    }
   }
   async function deleteScheduleRow(row) {
     if (!row.id) { setScheduleRows(rows => rows.filter(item => item.draftKey !== row.draftKey)); return; }
@@ -202,12 +227,12 @@ function App() {
     <header className="topbar"><div className="brand"><img src={logo} alt="Atheryon"/><span>ATHERYON</span></div><button className="icon-btn" onClick={()=>supabase.auth.signOut()} aria-label="Esci"><LogOut size={19}/></button></header>
     <main className="content">
       <nav className="main-view-tabs"><button className={mainView==='handover'?'active':''} onClick={()=>setMainView('handover')}><ClipboardList size={16}/> Consegne</button><button className={mainView==='schedule'?'active':''} onClick={()=>setMainView('schedule')}><CalendarDays size={16}/> Turni</button></nav>
-      {mainView==='schedule' ? <section className="staff-schedule"><div className="schedule-head"><div><p className="eyebrow">TURNI DEL PERSONALE</p><h1>Programmazione giornaliera</h1><p className="muted">Inserimento manuale condiviso con il personale autorizzato.</p></div></div><div className="schedule-controls"><label className="date-field"><CalendarDays size={18}/><input aria-label="Data turni" type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><div className="shift-tabs">{shifts.map(s=><button key={s} className={scheduleShift===s?'selected':''} onClick={()=>setScheduleShift(s)}>{s}</button>)}</div></div><div className="schedule-grid">
+      {mainView==='schedule' ? <section className="staff-schedule"><div className="schedule-head"><div><p className="eyebrow">TURNI DEL PERSONALE</p><h1>Programmazione giornaliera</h1><p className="muted">Inserimento manuale condiviso con il personale autorizzato.</p></div></div>{error && <div className="error-banner" role="alert">{error}<button type="button" onClick={()=>setError('')}><X size={16}/></button></div>}{notice && <div className="notice-banner" role="status">{notice}<button type="button" onClick={()=>setNotice('')}><X size={16}/></button></div>}<div className="schedule-controls"><label className="date-field"><CalendarDays size={18}/><input aria-label="Data turni" type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><div className="shift-tabs">{shifts.map(s=><button key={s} className={scheduleShift===s?'selected':''} onClick={()=>setScheduleShift(s)}>{s}</button>)}</div></div><div className="schedule-grid">
         {staffRoles.map(role => <div className="schedule-role-group" key={role}>
           <div className="schedule-role-head"><strong>{role}</strong><button type="button" className="schedule-save" disabled={scheduleBusy} onClick={() => addScheduleRow(role)}>+ Aggiungi</button></div>
           {scheduleRows.filter(row => row.role === role).map(row => <div className="schedule-row" key={row.draftKey}>
             <input value={row.staff_name} placeholder={`Nome ${role.toLowerCase()}`} onChange={e => changeScheduleName(row.draftKey, e.target.value)}/>
-            <button type="button" className="schedule-save" disabled={scheduleBusy} onClick={() => saveScheduleRow(row)}>Salva</button>
+            {(!row.id || row.dirty) ? <button type="button" className="schedule-save" disabled={scheduleBusy} onClick={() => saveScheduleRow(row)}>{scheduleBusy ? 'Salvataggio…' : row.id ? 'Salva modifiche' : 'Salva'}</button> : <span className="schedule-saved" role="status" style={{display:'inline-flex',alignItems:'center',gap:5,color:'#16803c',fontWeight:600,whiteSpace:'nowrap'}}><Check size={15}/> Salvato</span>}
             <button type="button" className="icon-btn schedule-delete" disabled={scheduleBusy} onClick={() => deleteScheduleRow(row)} aria-label={`Elimina ${row.staff_name || role}`}><Trash2 size={16}/></button>
           </div>)}
         </div>)}

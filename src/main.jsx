@@ -8,6 +8,7 @@ const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
 const shifts = ['Mattina', 'Pomeriggio', 'Notte'];
+const staffRoles = ['Infermiere', 'Medico', 'Anestesista', 'Chirurgo'];
 const today = () => new Date().toLocaleDateString('en-CA');
 const blankForm = () => ({ animal_name:'', owner_surname:'', species:'', sex:'', age:'', anamnesis:'' });
 
@@ -35,6 +36,10 @@ function App() {
   const [nurseText, setNurseText] = useState({});
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [mainView, setMainView] = useState('handover');
+  const [scheduleShift, setScheduleShift] = useState('Mattina');
+  const [scheduleRows, setScheduleRows] = useState([]);
+  const [scheduleBusy, setScheduleBusy] = useState(false);
 
   useEffect(() => {
     if (!supabase) return;
@@ -53,6 +58,14 @@ function App() {
     if (pe || ue || ne) setError((pe || ue || ne).message);
     else { setPatients(p || []); setUpdates(u || []); setNurseUpdates(n || []); }
   }
+  async function loadSchedule() {
+    if (!session || !supabase) return;
+    const { data, error: scheduleError } = await supabase.from('atheryon_staff_shifts').select('*').eq('shift_date', date).eq('shift', scheduleShift);
+    if (scheduleError) { setError(scheduleError.message); return; }
+    const byRole = new Map((data || []).map(row => [row.role, row]));
+    setScheduleRows(staffRoles.map(role => ({ role, staff_name: byRole.get(role)?.staff_name || '', id: byRole.get(role)?.id || null })));
+  }
+  useEffect(() => { loadSchedule(); }, [session, date, scheduleShift]);
   useEffect(() => { loadData(); }, [session]);
   useEffect(() => {
     if (!session || !supabase) return;
@@ -60,9 +73,10 @@ function App() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'patients' }, loadData)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'patient_updates' }, loadData)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'nurse_updates' }, loadData)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'atheryon_staff_shifts' }, loadSchedule)
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [session]);
+  }, [session, date, scheduleShift]);
 
   const visible = useMemo(() => patients.filter(p => p.status === (activeTab === 'active' ? 'active' : 'discharged'))
     .filter(p => `${p.animal_name} ${p.owner_surname || ''} ${p.species || ''}`.toLowerCase().includes(search.toLowerCase())), [patients, activeTab, search]);
@@ -112,25 +126,44 @@ function App() {
     if (error) setError(error.message); else { setNotice(`${p.animal_name} eliminato definitivamente.`); await loadData(); }
   }
   const previousDate = (() => { const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate()-1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; })();
+  const handoverSource = (() => {
+    if (shift === 'Mattina') return { date: previousDate, shift: 'Notte', label: `Notte del ${previousDate.split('-').reverse().join('/')}` };
+    if (shift === 'Pomeriggio') return { date, shift: 'Mattina', label: `Mattina del ${date.split('-').reverse().join('/')}` };
+    return { date, shift: 'Pomeriggio', label: `Pomeriggio del ${date.split('-').reverse().join('/')}` };
+  })();
   const previousDayHandover = useMemo(() => {
     const activePatients = patients.filter(p => p.status === 'active');
     return activePatients.map(p => {
-      const med = updates.filter(u => u.patient_id === p.id && u.shift_date === previousDate)
-        .sort((a,b) => (a.shift || '').localeCompare(b.shift || ''));
-      const nurse = nurseUpdates.filter(u => u.patient_id === p.id && u.shift_date === previousDate)
-        .sort((a,b) => (a.shift || '').localeCompare(b.shift || ''));
+      const med = updates.filter(u => u.patient_id === p.id && u.shift_date === handoverSource.date && u.shift === handoverSource.shift)
+        .sort((a,b) => (a.created_at || '').localeCompare(b.created_at || ''));
+      const nurse = nurseUpdates.filter(u => u.patient_id === p.id && u.shift_date === handoverSource.date && u.shift === handoverSource.shift)
+        .sort((a,b) => (a.created_at || '').localeCompare(b.created_at || ''));
       return { patient:p, med, nurse };
     }).filter(row => row.med.length || row.nurse.length);
-  }, [patients, updates, nurseUpdates, previousDate]);
+  }, [patients, updates, nurseUpdates, handoverSource.date, handoverSource.shift]);
   const handoverText = useMemo(() => previousDayHandover.map(({patient,med,nurse}) => {
     const lines = [`${patient.animal_name} (${[patient.species,patient.sex,patient.age].filter(Boolean).join(' · ')})`];
     med.forEach(u => lines.push(`Medico · ${u.shift || 'Turno'} · ${u.update_text}`));
     nurse.forEach(u => lines.push(`Infermieristico · ${u.shift || 'Turno'} · ${u.author_label || 'Personale'} · ${u.note_text}`));
-    return lines.join('\\n');
-  }).join('\\n\\n'), [previousDayHandover]);
+    return lines.join('\n');
+  }).join('\n\n'), [previousDayHandover]);
   async function copyHandover() {
-    try { await navigator.clipboard.writeText(handoverText); setNotice('Riepilogo del giorno precedente copiato.'); }
+    try { await navigator.clipboard.writeText(handoverText); setNotice(`Passaggio ${handoverSource.label} copiato.`); }
     catch { setError('Impossibile copiare automaticamente. Seleziona e copia il riepilogo.'); }
+  }
+  async function saveScheduleRow(row) {
+    const staffName = row.staff_name.trim();
+    setScheduleBusy(true); setError('');
+    if (!staffName) {
+      const { error: deleteError } = await supabase.from('atheryon_staff_shifts').delete().eq('shift_date', date).eq('shift', scheduleShift).eq('role', row.role);
+      if (deleteError) setError(deleteError.message);
+      else setNotice(`Rimosso ${row.role} dal turno.`);
+    } else {
+      const { error: saveError } = await supabase.from('atheryon_staff_shifts').upsert({ shift_date: date, shift: scheduleShift, role: row.role, staff_name: staffName, updated_by: session.user.id }, { onConflict: 'shift_date,shift,role' });
+      if (saveError) setError(saveError.message);
+      else setNotice(`Turno salvato: ${row.role} · ${staffName}.`);
+    }
+    setScheduleBusy(false); await loadSchedule();
   }
   const patientUpdates = id => updates.filter(u => u.patient_id === id && u.shift_date === date && u.shift === shift);
   const patientNurseUpdates = id => nurseUpdates.filter(u => u.patient_id === id && u.shift_date === date && u.shift === shift);
@@ -156,7 +189,8 @@ function App() {
   return <div className="app-shell">
     <header className="topbar"><div className="brand"><img src={logo} alt="Atheryon"/><span>ATHERYON</span></div><button className="icon-btn" onClick={()=>supabase.auth.signOut()} aria-label="Esci"><LogOut size={19}/></button></header>
     <main className="content">
-      {calendarView ? <section className="calendar-home">
+      <nav className="main-view-tabs"><button className={mainView==='handover'?'active':''} onClick={()=>setMainView('handover')}><ClipboardList size={16}/> Consegne</button><button className={mainView==='schedule'?'active':''} onClick={()=>setMainView('schedule')}><CalendarDays size={16}/> Turni</button></nav>
+      {mainView==='schedule' ? <section className="staff-schedule"><div className="schedule-head"><div><p className="eyebrow">TURNI DEL PERSONALE</p><h1>Programmazione giornaliera</h1><p className="muted">Inserimento manuale condiviso con il personale autorizzato.</p></div></div><div className="schedule-controls"><label className="date-field"><CalendarDays size={18}/><input aria-label="Data turni" type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><div className="shift-tabs">{shifts.map(s=><button key={s} className={scheduleShift===s?'selected':''} onClick={()=>setScheduleShift(s)}>{s}</button>)}</div></div><div className="schedule-grid">{scheduleRows.map(row=><div className="schedule-row" key={row.role}><label>{row.role}</label><input value={row.staff_name} placeholder={`Nome ${row.role.toLowerCase()}`} onChange={e=>setScheduleRows(rows=>rows.map(r=>r.role===row.role?{...r,staff_name:e.target.value}:r))}/><button className="schedule-save" disabled={scheduleBusy} onClick={()=>saveScheduleRow(row)}>Salva</button></div>)}</div><p className="schedule-hint">Ogni riga si salva separatamente. Lascia il nome vuoto e salva per cancellare un nominativo già inserito.</p></section> : calendarView ? <section className="calendar-home">
         <div className="calendar-home-head"><div><p className="eyebrow">CALENDARIO RICOVERI</p><h1>Seleziona un giorno</h1><p className="muted">Scorri per navigare tra le date e aprire le consegne.</p></div><button className="today-jump" onClick={()=>{setDate(today()); setCalendarView(true); if(todayRowRef.current) todayRowRef.current.scrollIntoView({block:'center',behavior:'smooth'})}}>Oggi</button></div>
         <label className="calendar-search"><CalendarDays size={18}/><span>Vai a una data lontana</span><input aria-label="Cerca una data" type="date" value={date} onChange={e=>jumpToDate(e.target.value)}/></label>
         <div className="calendar-scroll" aria-label="Calendario a scorrimento">
@@ -167,10 +201,10 @@ function App() {
       <section className="filters"><label className="date-field"><CalendarDays size={18}/><input id="board-date-search" type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><div className="shift-tabs">{shifts.map(s=><button key={s} className={shift===s?'selected':''} onClick={()=>setShift(s)}>{s}</button>)}</div></section>
       <section className="handover-summary">
         <div className="handover-head">
-          <div><p className="eyebrow">PASSAGGIO CONSEGNE</p><h2>Riepilogo del giorno precedente</h2><p className="muted">{previousDate.split('-').reverse().join('/')} · Medici e infermieri</p></div>
+          <div><p className="eyebrow">PASSAGGIO CONSEGNE</p><h2>Consegna da: {handoverSource.shift}</h2><p className="muted">{handoverSource.label} · Medici e infermieri</p></div>
           <button className="copy-handover" onClick={copyHandover} disabled={!handoverText}><ClipboardList size={16}/> Copia riepilogo</button>
         </div>
-        {previousDayHandover.length === 0 ? <p className="handover-empty">Nessun aggiornamento del giorno precedente per i ricoverati attivi.</p> : <div className="handover-list">
+        {previousDayHandover.length === 0 ? <p className="handover-empty">Nessun aggiornamento del turno precedente per i ricoverati attivi.</p> : <div className="handover-list">
           {previousDayHandover.map(({patient,med,nurse}) => <article className="handover-patient" key={patient.id}>
             <strong>{patient.animal_name}</strong><small>{[patient.species,patient.sex,patient.age].filter(Boolean).join(' · ')}</small>
             {med.map(u=><div className="handover-note med" key={`med-${u.id}`}><small>Medico · {u.shift} · {new Date(u.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small><p>{u.update_text}</p></div>)}

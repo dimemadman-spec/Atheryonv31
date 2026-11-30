@@ -22,3 +22,19 @@
 .handover-note small{color:var(--muted,#526879);font-size:.78rem}
 .handover-note p{margin:4px 0 0;white-space:pre-wrap}
 @media(max-width:600px){.handover-head{display:block}.copy-handover{margin-top:10px;width:100%;justify-content:center}.handover-summary{padding:12px}}
+
+/* Patch test: navigation and staff shift planner */
+.main-view-tabs{display:flex;gap:7px;margin:0 0 20px;background:#e8eef1;padding:5px;border-radius:12px;width:max-content;max-width:100%}
+.main-view-tabs button{border:0;background:transparent;color:#60737d;padding:10px 15px;border-radius:9px;font:700 13px 'DM Sans';display:flex;align-items:center;gap:7px;cursor:pointer}
+.main-view-tabs button.active{background:#fff;color:#245a60;box-shadow:0 1px 5px #1a304010}
+.staff-schedule{background:#fff;border:1px solid #e1e9ec;border-radius:16px;padding:20px;box-shadow:0 3px 12px #20304006}
+.schedule-head h1{font:800 25px Manrope;margin:0 0 6px;color:#172b3a}
+.schedule-controls{display:flex;gap:12px;align-items:center;margin:20px 0}
+.schedule-grid{display:grid;gap:10px}
+.schedule-row{display:grid;grid-template-columns:130px 1fr 75px;gap:10px;align-items:center;background:#f7fafb;border:1px solid #e4ecef;border-radius:12px;padding:10px}
+.schedule-row label{font:700 13px 'DM Sans';color:#435b67}
+.schedule-row input{width:100%;border:1px solid #dfe7ea;border-radius:9px;padding:10px;font:14px 'DM Sans';outline-color:#80aaa3;background:#fff}
+.schedule-save{border:0;background:#e4f0ed;color:#2d6c60;border-radius:9px;padding:10px 9px;font:700 12px 'DM Sans';cursor:pointer}
+.schedule-save:disabled{opacity:.5}
+.schedule-hint{font-size:12px;color:#788891;margin:13px 0 0}
+@media(max-width:600px){.main-view-tabs{width:100%}.main-view-tabs button{flex:1;justify-content:center}.staff-schedule{padding:13px}.schedule-controls{align-items:stretch;flex-direction:column}.schedule-row{grid-template-columns:1fr 1fr 65px;gap:7px;padding:8px}.schedule-row label{font-size:12px}.schedule-row input{font-size:13px;padding:9px 7px}.schedule-save{padding:9px 5px}.schedule-head h1{font-size:22px}}

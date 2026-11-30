@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createClient } from '@supabase/supabase-js';
-import { Activity, CalendarDays, ClipboardList, LogOut, Plus, Search, X, Check, PawPrint, Trash2, UserPlus, Stethoscope } from 'lucide-react';
+import { Activity, CalendarDays, ClipboardList, LogOut, Plus, Search, X, Check, PawPrint, Trash2, UserPlus, Stethoscope, Mic, Square } from 'lucide-react';
 import './style.css';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
@@ -11,6 +11,22 @@ const shifts = ['Mattina', 'Pomeriggio', 'Notte'];
 const staffRoles = ['Infermiere', 'Medico', 'Anestesista', 'Chirurgo'];
 const today = () => new Date().toLocaleDateString('en-CA');
 const blankForm = () => ({ animal_name:'', owner_surname:'', species:'', sex:'', age:'', anamnesis:'' });
+
+function AudioUpdatePlayer({ audioPath }) {
+  const [url, setUrl] = useState('');
+  const [audioError, setAudioError] = useState('');
+  useEffect(() => {
+    let alive = true;
+    if (!audioPath || !supabase) return;
+    supabase.storage.from('atheryon-updates-audio').createSignedUrl(audioPath, 60 * 60)
+      .then(({ data, error }) => { if (!alive) return; if (error) setAudioError(error.message); else setUrl(data?.signedUrl || ''); });
+    return () => { alive = false; };
+  }, [audioPath]);
+  if (audioError) return <small className="audio-error" style={{color:'#a3483c'}}>Audio non disponibile: {audioError}</small>;
+  if (!url) return <small className="audio-loading" style={{color:'#71808b'}}>Caricamento messaggio vocale…</small>;
+  return <audio controls preload="none" src={url} className="update-audio" style={{width:'100%',maxWidth:420,marginTop:5}} />;
+}
+
 
 function App() {
   const [session, setSession] = useState(null);
@@ -42,6 +58,11 @@ function App() {
   const [scheduleRows, setScheduleRows] = useState([]);
   const [scheduleBusy, setScheduleBusy] = useState(false);
   const [scheduleEditDay, setScheduleEditDay] = useState(null);
+  const [recordingPatientId, setRecordingPatientId] = useState(null);
+  const [audioBusy, setAudioBusy] = useState(false);
+  const [audioError, setAudioError] = useState('');
+  const recorderRef = useRef(null);
+  const audioChunksRef = useRef([]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -128,6 +149,40 @@ function App() {
     const { error } = await supabase.from(table).insert(payload);
     if (error) setError(error.message); else { stateSetter(v => ({ ...v, [patientId]: '' })); await loadData(); }
   }
+  async function startVoiceUpdate(patientId) {
+    setAudioError('');
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      setAudioError('Registrazione audio non supportata da questo browser.'); return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const preferred = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(type => MediaRecorder.isTypeSupported(type));
+      const recorder = preferred ? new MediaRecorder(stream, { mimeType: preferred }) : new MediaRecorder(stream);
+      recorderRef.current = recorder; audioChunksRef.current = []; setRecordingPatientId(patientId);
+      recorder.ondataavailable = event => { if (event.data?.size) audioChunksRef.current.push(event.data); };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach(track => track.stop());
+        setRecordingPatientId(null);
+        const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        audioChunksRef.current = [];
+        if (!blob.size) return;
+        setAudioBusy(true);
+        try {
+          const ext = (blob.type.includes('mp4') ? 'm4a' : 'webm');
+          const path = `${session.user.id}/${patientId}/${date}_${shift}_${Date.now()}.${ext}`;
+          const { error: uploadError } = await supabase.storage.from('atheryon-updates-audio').upload(path, blob, { contentType: blob.type || 'audio/webm', upsert: false });
+          if (uploadError) throw uploadError;
+          const { error: insertError } = await supabase.from('patient_updates').insert({ patient_id: patientId, update_text: '', shift_date: date, shift, author_id: session.user.id, audio_path: path });
+          if (insertError) { await supabase.storage.from('atheryon-updates-audio').remove([path]); throw insertError; }
+          setNotice('Messaggio vocale salvato e inserito nel passaggio consegne.'); await loadData();
+        } catch (err) { setAudioError(err?.message || 'Errore nel salvataggio del messaggio vocale.'); }
+        finally { setAudioBusy(false); }
+      };
+      recorder.start();
+    } catch (err) { setAudioError(err?.message || 'Impossibile accedere al microfono. Controlla i permessi.'); setRecordingPatientId(null); }
+  }
+  function stopVoiceUpdate() { if (recorderRef.current?.state === 'recording') recorderRef.current.stop(); }
+
   async function discharge(p) {
     if (!confirm(`Confermi la dimissione di ${p.animal_name}? Il paziente resterà nello storico.`)) return;
     const { error } = await supabase.from('patients').update({ status:'discharged', discharged_at:new Date().toISOString() }).eq('id', p.id);
@@ -157,7 +212,7 @@ function App() {
   }, [patients, updates, nurseUpdates, handoverSource.date, handoverSource.shift]);
   const handoverText = useMemo(() => previousDayHandover.map(({patient,med,nurse}) => {
     const lines = [`${patient.animal_name} (${[patient.species,patient.sex,patient.age].filter(Boolean).join(' · ')})`];
-    med.forEach(u => lines.push(`Medico · ${u.shift || 'Turno'} · ${u.update_text}`));
+    med.forEach(u => lines.push(`Medico · ${u.shift || 'Turno'} · ${u.update_text || (u.audio_path ? 'Messaggio vocale allegato' : '')}`));
     nurse.forEach(u => lines.push(`Infermieristico · ${u.shift || 'Turno'} · ${u.author_label || 'Personale'} · ${u.note_text}`));
     return lines.join('\n');
   }).join('\n\n'), [previousDayHandover]);
@@ -222,13 +277,13 @@ function App() {
   }, [session, calendarView]);
   function jumpToDate(value) { setDate(value); setCalendarView(false); }
 
-  if (!supabase) return <div className="setup"><div className="brand"><img src={logo} alt="Logo Atheryon"/><span>ATHERYON</span></div><h1>Configurazione necessaria</h1><p>Inserisci URL e Publishable key di Supabase nel file <code>.env</code> seguendo il README del progetto.</p></div>;
-  if (!session) return <main className="login-wrap"><div className="login-card"><div className="brand"><img src={logo} alt="Logo Atheryon"/><span>ATHERYON</span></div><p className="tagline">Consegne e pazienti ricoverati</p>
+  if (!supabase) return <div className="setup"><div className="brand"><img src={logo} alt="Logo Atheryon" style={{objectFit:'contain',borderRadius:0,background:'transparent',display:'block'}}/><span>ATHERYON</span></div><h1>Configurazione necessaria</h1><p>Inserisci URL e Publishable key di Supabase nel file <code>.env</code> seguendo il README del progetto.</p></div>;
+  if (!session) return <main className="login-wrap"><div className="login-card"><div className="brand"><img src={logo} alt="Logo Atheryon" style={{objectFit:'contain',borderRadius:0,background:'transparent',display:'block'}}/><span>ATHERYON</span></div><p className="tagline">Consegne e pazienti ricoverati</p>
     <div className="auth-switch"><button type="button" className={authMode==='login'?'selected':''} onClick={()=>{setAuthMode('login');setError('');setNotice('')}}>Accedi</button><button type="button" className={authMode==='signup'?'selected':''} onClick={()=>{setAuthMode('signup');setError('');setNotice('')}}><UserPlus size={16}/> Crea account</button></div>
     <form onSubmit={authMode==='login'?signIn:signUp}><label>Email personale<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="username"/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required autoComplete={authMode==='signup'?'new-password':'current-password'} minLength={authMode==='signup'?6:undefined}/></label>{authMode==='signup' && <label>Codice riservato<input type="password" value={inviteCode} onChange={e=>setInviteCode(e.target.value)} required autoComplete="off" placeholder="Codice fornito al personale"/></label>}<button className="primary" disabled={authBusy}>{authBusy?(authMode==='login'?'Accesso…':'Registrazione…'):(authMode==='login'?'Accedi':'Crea account')}</button></form>{error && <p className="error">{error}</p>}{notice && <p className="notice">{notice}</p>}<small>Accesso riservato al personale autorizzato.</small></div></main>;
 
   return <div className="app-shell">
-    <header className="topbar"><div className="brand"><img src={logo} alt="Atheryon"/><span>ATHERYON</span></div><button className="icon-btn" onClick={()=>supabase.auth.signOut()} aria-label="Esci"><LogOut size={19}/></button></header>
+    <header className="topbar"><div className="brand" style={{alignItems:'center'}}><img src={logo} alt="Atheryon" style={{objectFit:'contain',borderRadius:0,background:'transparent',display:'block',flexShrink:0}}/><span>ATHERYON</span></div><button className="icon-btn" onClick={()=>supabase.auth.signOut()} aria-label="Esci"><LogOut size={19}/></button></header>
     <main className="content">
       <nav className="main-view-tabs"><button className={mainView==='handover'?'active':''} onClick={()=>setMainView('handover')}><ClipboardList size={16}/> Consegne</button><button className={mainView==='schedule'?'active':''} onClick={()=>setMainView('schedule')}><CalendarDays size={16}/> Turni</button></nav>
       {mainView==='schedule' ? <section className="staff-schedule">
@@ -305,7 +360,7 @@ function App() {
         {previousDayHandover.length === 0 ? <p className="handover-empty">Nessun aggiornamento del turno precedente per i ricoverati attivi.</p> : <div className="handover-list">
           {previousDayHandover.map(({patient,med,nurse}) => <article className="handover-patient" key={patient.id}>
             <strong>{patient.animal_name}</strong><small>{[patient.species,patient.sex,patient.age].filter(Boolean).join(' · ')}</small>
-            {med.map(u=><div className="handover-note med" key={`med-${u.id}`}><small>Medico · {u.shift} · {new Date(u.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small><p>{u.update_text}</p></div>)}
+            {med.map(u=><div className="handover-note med" key={`med-${u.id}`}><small>Medico · {u.shift} · {new Date(u.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small>{u.update_text && <p>{u.update_text}</p>}{u.audio_path && <AudioUpdatePlayer audioPath={u.audio_path}/>}</div>)}
             {nurse.map(u=><div className="handover-note nurse" key={`nurse-${u.id}`}><small>Infermieristico · {u.shift} · {u.author_label || 'Personale'} · {new Date(u.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small><p>{u.note_text}</p></div>)}
           </article>)}
         </div>}
@@ -315,7 +370,7 @@ function App() {
       {error && <div className="error-banner">{error}<button onClick={()=>setError('')}><X size={16}/></button></div>}{notice && <div className="notice-banner">{notice}<button onClick={()=>setNotice('')}><X size={16}/></button></div>}
       {visible.length===0 ? <div className="empty"><PawPrint size={30}/><h3>Nessun paziente {activeTab==='active'?'ricoverato':'nello storico'}</h3><p>{activeTab==='active'?'Aggiungi il primo paziente per iniziare le consegne.':'Le dimissioni compariranno qui.'}</p></div> : <div className="patient-list">{visible.map(p=><article className="patient-card" key={p.id}><div className="patient-head"><div className="avatar"><PawPrint size={20}/></div><div className="patient-title"><h2>{p.animal_name}</h2><p>{[p.species,p.sex,p.age].filter(Boolean).join(' · ') || 'Dati non specificati'}</p><small>Proprietario: {p.owner_surname || '—'}</small></div><button className="text-btn" onClick={()=>openEdit(p)}>Modifica</button></div>{p.anamnesis && <div className="anamnesis"><strong>Anamnesi</strong><p>{p.anamnesis}</p></div>}
         <div className="updates"><div className="notes-tabs"><button className={notesTab==='general'?'active':''} onClick={()=>setNotesTab('general')}><ClipboardList size={15}/> Aggiornamenti</button><button className={notesTab==='nurse'?'active':''} onClick={()=>setNotesTab('nurse')}><Stethoscope size={15}/> Infermieristici</button></div>
-          {notesTab==='general' ? <><div className="updates-title"><ClipboardList size={17}/><strong>Aggiornamenti</strong><span>{date.split('-').reverse().join('/')} · {shift}</span></div>{patientUpdates(p.id).map(u=><div className="update-entry" key={u.id}>{u.update_text}<small>{new Date(u.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small></div>)}<div className="update-input"><textarea placeholder="Scrivi un aggiornamento per questo turno…" value={updateText[p.id]||''} onChange={e=>setUpdateText(v=>({...v,[p.id]:e.target.value}))}/><button onClick={()=>addUpdate(p.id,'general')} disabled={!(updateText[p.id]||'').trim()}><Check size={17}/> Salva</button></div></>
+          {notesTab==='general' ? <><div className="updates-title"><ClipboardList size={17}/><strong>Aggiornamenti</strong><span>{date.split('-').reverse().join('/')} · {shift}</span></div>{patientUpdates(p.id).map(u=><div className="update-entry" key={u.id}>{u.update_text && <span>{u.update_text}</span>}{u.audio_path && <AudioUpdatePlayer audioPath={u.audio_path}/>}<small>{new Date(u.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small></div>)}<div className="update-input"><textarea placeholder="Scrivi un aggiornamento per questo turno…" value={updateText[p.id]||''} onChange={e=>setUpdateText(v=>({...v,[p.id]:e.target.value}))}/><button onClick={()=>addUpdate(p.id,'general')} disabled={!(updateText[p.id]||'').trim()}><Check size={17}/> Salva</button></div><div className="voice-update-controls" style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',marginTop:8}}><button style={{border:0,borderRadius:9,padding:'9px 12px',background:recordingPatientId===p.id?'#fae3e1':'#e4f0ed',color:recordingPatientId===p.id?'#a23c33':'#2d6c60',font:'700 12px DM Sans',display:'inline-flex',gap:6,alignItems:'center',cursor:'pointer'}} type="button" onClick={()=>recordingPatientId===p.id?stopVoiceUpdate():startVoiceUpdate(p.id)} disabled={audioBusy || (recordingPatientId!==null && recordingPatientId!==p.id)} className={recordingPatientId===p.id?'recording':''}>{recordingPatientId===p.id?<><Square size={15}/> Termina e salva audio</>:<><Mic size={16}/> Registra messaggio vocale</>}</button>{audioBusy && <small>Caricamento e salvataggio audio…</small>}{audioError && <small className="audio-error" style={{color:'#a3483c'}}>{audioError}<button style={{border:0,background:'transparent',color:'inherit'}} type="button" onClick={()=>setAudioError('')}>×</button></small>}</div></>
           : <><div className="updates-title"><Stethoscope size={17}/><strong>Note infermieristiche</strong><span>{date.split('-').reverse().join('/')} · {shift}</span></div>{patientNurseUpdates(p.id).map(u=><div className="nurse-entry" key={u.id}><div>{u.note_text}</div><small>{u.author_label || 'Personale'} · {new Date(u.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small></div>)}<div className="update-input"><textarea placeholder="Annotazione infermieristica del turno…" value={nurseText[p.id]||''} onChange={e=>setNurseText(v=>({...v,[p.id]:e.target.value}))}/><button onClick={()=>addUpdate(p.id,'nurse')} disabled={!(nurseText[p.id]||'').trim()}><Check size={17}/> Salva</button></div></>}
         </div>
         <div className="card-footer actions-footer">{activeTab==='active' && <button className="discharge" onClick={()=>discharge(p)}>Registra dimissione</button>}<button className="delete-patient" onClick={()=>deletePatient(p)}><Trash2 size={15}/> Elimina ricoverato</button></div>

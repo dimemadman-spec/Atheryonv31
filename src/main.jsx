@@ -1,15 +1,32 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createClient } from '@supabase/supabase-js';
-import { Activity, CalendarDays, ClipboardList, LogOut, Plus, Search, X, Check, PawPrint, Trash2, UserPlus, Stethoscope } from 'lucide-react';
+import { Activity, CalendarDays, ClipboardList, LogOut, Plus, Search, X, Check, PawPrint, Trash2, UserPlus, Stethoscope, Mic, Square } from 'lucide-react';
 import './style.css';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
 const shifts = ['Mattina', 'Pomeriggio', 'Notte'];
+const staffRoles = ['Infermiere', 'Medico', 'Anestesista', 'Chirurgo'];
 const today = () => new Date().toLocaleDateString('en-CA');
 const blankForm = () => ({ animal_name:'', owner_surname:'', species:'', sex:'', age:'', anamnesis:'' });
+
+function AudioUpdatePlayer({ audioPath }) {
+  const [url, setUrl] = useState('');
+  const [audioError, setAudioError] = useState('');
+  useEffect(() => {
+    let alive = true;
+    if (!audioPath || !supabase) return;
+    supabase.storage.from('atheryon-updates-audio').createSignedUrl(audioPath, 60 * 60)
+      .then(({ data, error }) => { if (!alive) return; if (error) setAudioError(error.message); else setUrl(data?.signedUrl || ''); });
+    return () => { alive = false; };
+  }, [audioPath]);
+  if (audioError) return <small className="audio-error" style={{color:'#a3483c'}}>Audio non disponibile: {audioError}</small>;
+  if (!url) return <small className="audio-loading" style={{color:'#71808b'}}>Caricamento messaggio vocale…</small>;
+  return <audio controls preload="none" src={url} className="update-audio" style={{width:'100%',maxWidth:420,marginTop:5}} />;
+}
+
 
 function App() {
   const [session, setSession] = useState(null);
@@ -35,6 +52,17 @@ function App() {
   const [nurseText, setNurseText] = useState({});
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [mainView, setMainView] = useState('handover');
+  const [scheduleShift, setScheduleShift] = useState('Mattina');
+  const [scheduleMonth, setScheduleMonth] = useState(() => `${today().slice(0,7)}-01`);
+  const [scheduleRows, setScheduleRows] = useState([]);
+  const [scheduleBusy, setScheduleBusy] = useState(false);
+  const [scheduleEditDay, setScheduleEditDay] = useState(null);
+  const [recordingPatientId, setRecordingPatientId] = useState(null);
+  const [audioBusy, setAudioBusy] = useState(false);
+  const [audioError, setAudioError] = useState('');
+  const recorderRef = useRef(null);
+  const audioChunksRef = useRef([]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -53,6 +81,26 @@ function App() {
     if (pe || ue || ne) setError((pe || ue || ne).message);
     else { setPatients(p || []); setUpdates(u || []); setNurseUpdates(n || []); }
   }
+  async function loadSchedule() {
+    if (!session || !supabase) return;
+    const monthStart = scheduleMonth;
+    const [year, month] = monthStart.split('-').map(Number);
+    const monthEnd = `${year}-${String(month).padStart(2,'0')}-${String(new Date(year, month, 0).getDate()).padStart(2,'0')}`;
+    const { data, error: scheduleError } = await supabase.from('atheryon_staff_shifts').select('*').gte('shift_date', monthStart).lte('shift_date', monthEnd).order('shift_date').order('shift').order('role').order('staff_name');
+    if (scheduleError) { setError(`Errore caricamento turni: ${scheduleError.message}`); return; }
+    const persisted = (data || []).map(row => ({ ...row, draftKey: row.id, dirty: false }));
+    setScheduleRows(current => {
+      const drafts = current.filter(row => !row.id && row.staff_name !== undefined);
+      return [...persisted, ...drafts.filter(d => !persisted.some(p => p.draftKey === d.draftKey))];
+    });
+  }
+  function addScheduleRow(role, day, shiftName) {
+    setScheduleRows(rows => [...rows, { id: null, draftKey: `new-${role}-${day}-${shiftName}-${Date.now()}-${Math.random()}`, role, staff_name: '', shift_date: day, shift: shiftName }]);
+  }
+  function changeScheduleName(rowKey, staffName) {
+    setScheduleRows(rows => rows.map(row => row.draftKey === rowKey ? { ...row, staff_name: staffName, dirty: true } : row));
+  }
+  useEffect(() => { loadSchedule(); }, [session, scheduleMonth]);
   useEffect(() => { loadData(); }, [session]);
   useEffect(() => {
     if (!session || !supabase) return;
@@ -60,9 +108,10 @@ function App() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'patients' }, loadData)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'patient_updates' }, loadData)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'nurse_updates' }, loadData)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'atheryon_staff_shifts' }, loadSchedule)
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [session]);
+  }, [session, scheduleMonth]);
 
   const visible = useMemo(() => patients.filter(p => p.status === (activeTab === 'active' ? 'active' : 'discharged'))
     .filter(p => `${p.animal_name} ${p.owner_surname || ''} ${p.species || ''}`.toLowerCase().includes(search.toLowerCase())), [patients, activeTab, search]);
@@ -100,6 +149,53 @@ function App() {
     const { error } = await supabase.from(table).insert(payload);
     if (error) setError(error.message); else { stateSetter(v => ({ ...v, [patientId]: '' })); await loadData(); }
   }
+  async function deleteUpdate(update) {
+    const label = update.audio_path ? 'messaggio vocale' : 'aggiornamento scritto';
+    if (!confirm(`Eliminare questo ${label}? L'operazione non può essere annullata.`)) return;
+    setError(''); setNotice('');
+    const { error: rowDeleteError } = await supabase.from('patient_updates').delete().eq('id', update.id);
+    if (rowDeleteError) { setError(`Aggiornamento non eliminato: ${rowDeleteError.message}`); return; }
+    if (update.audio_path) {
+      const { error: audioDeleteError } = await supabase.storage.from('atheryon-updates-audio').remove([update.audio_path]);
+      if (audioDeleteError) setError(`Aggiornamento rimosso, ma il file audio non è stato eliminato dal deposito: ${audioDeleteError.message}`);
+      else setNotice('Messaggio vocale eliminato.');
+    } else setNotice('Aggiornamento eliminato.');
+    await loadData();
+  }
+  async function startVoiceUpdate(patientId) {
+    setAudioError('');
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      setAudioError('Registrazione audio non supportata da questo browser.'); return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const preferred = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(type => MediaRecorder.isTypeSupported(type));
+      const recorder = preferred ? new MediaRecorder(stream, { mimeType: preferred }) : new MediaRecorder(stream);
+      recorderRef.current = recorder; audioChunksRef.current = []; setRecordingPatientId(patientId);
+      recorder.ondataavailable = event => { if (event.data?.size) audioChunksRef.current.push(event.data); };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach(track => track.stop());
+        setRecordingPatientId(null);
+        const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        audioChunksRef.current = [];
+        if (!blob.size) return;
+        setAudioBusy(true);
+        try {
+          const ext = (blob.type.includes('mp4') ? 'm4a' : 'webm');
+          const path = `${session.user.id}/${patientId}/${date}_${shift}_${Date.now()}.${ext}`;
+          const { error: uploadError } = await supabase.storage.from('atheryon-updates-audio').upload(path, blob, { contentType: blob.type || 'audio/webm', upsert: false });
+          if (uploadError) throw uploadError;
+          const { error: insertError } = await supabase.from('patient_updates').insert({ patient_id: patientId, update_text: '', shift_date: date, shift, author_id: session.user.id, audio_path: path });
+          if (insertError) { await supabase.storage.from('atheryon-updates-audio').remove([path]); throw insertError; }
+          setNotice('Messaggio vocale salvato e inserito nel passaggio consegne.'); await loadData();
+        } catch (err) { setAudioError(err?.message || 'Errore nel salvataggio del messaggio vocale.'); }
+        finally { setAudioBusy(false); }
+      };
+      recorder.start();
+    } catch (err) { setAudioError(err?.message || 'Impossibile accedere al microfono. Controlla i permessi.'); setRecordingPatientId(null); }
+  }
+  function stopVoiceUpdate() { if (recorderRef.current?.state === 'recording') recorderRef.current.stop(); }
+
   async function discharge(p) {
     if (!confirm(`Confermi la dimissione di ${p.animal_name}? Il paziente resterà nello storico.`)) return;
     const { error } = await supabase.from('patients').update({ status:'discharged', discharged_at:new Date().toISOString() }).eq('id', p.id);
@@ -112,25 +208,71 @@ function App() {
     if (error) setError(error.message); else { setNotice(`${p.animal_name} eliminato definitivamente.`); await loadData(); }
   }
   const previousDate = (() => { const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate()-1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; })();
+  const handoverSource = (() => {
+    if (shift === 'Mattina') return { date: previousDate, shift: 'Notte', label: `Notte del ${previousDate.split('-').reverse().join('/')}` };
+    if (shift === 'Pomeriggio') return { date, shift: 'Mattina', label: `Mattina del ${date.split('-').reverse().join('/')}` };
+    return { date, shift: 'Pomeriggio', label: `Pomeriggio del ${date.split('-').reverse().join('/')}` };
+  })();
   const previousDayHandover = useMemo(() => {
     const activePatients = patients.filter(p => p.status === 'active');
     return activePatients.map(p => {
-      const med = updates.filter(u => u.patient_id === p.id && u.shift_date === previousDate)
-        .sort((a,b) => (a.shift || '').localeCompare(b.shift || ''));
-      const nurse = nurseUpdates.filter(u => u.patient_id === p.id && u.shift_date === previousDate)
-        .sort((a,b) => (a.shift || '').localeCompare(b.shift || ''));
+      const med = updates.filter(u => u.patient_id === p.id && u.shift_date === handoverSource.date && u.shift === handoverSource.shift)
+        .sort((a,b) => (a.created_at || '').localeCompare(b.created_at || ''));
+      const nurse = nurseUpdates.filter(u => u.patient_id === p.id && u.shift_date === handoverSource.date && u.shift === handoverSource.shift)
+        .sort((a,b) => (a.created_at || '').localeCompare(b.created_at || ''));
       return { patient:p, med, nurse };
     }).filter(row => row.med.length || row.nurse.length);
-  }, [patients, updates, nurseUpdates, previousDate]);
+  }, [patients, updates, nurseUpdates, handoverSource.date, handoverSource.shift]);
   const handoverText = useMemo(() => previousDayHandover.map(({patient,med,nurse}) => {
     const lines = [`${patient.animal_name} (${[patient.species,patient.sex,patient.age].filter(Boolean).join(' · ')})`];
-    med.forEach(u => lines.push(`Medico · ${u.shift || 'Turno'} · ${u.update_text}`));
+    med.forEach(u => lines.push(`Medico · ${u.shift || 'Turno'} · ${u.update_text || (u.audio_path ? 'Messaggio vocale allegato' : '')}`));
     nurse.forEach(u => lines.push(`Infermieristico · ${u.shift || 'Turno'} · ${u.author_label || 'Personale'} · ${u.note_text}`));
-    return lines.join('\\n');
-  }).join('\\n\\n'), [previousDayHandover]);
+    return lines.join('\n');
+  }).join('\n\n'), [previousDayHandover]);
   async function copyHandover() {
-    try { await navigator.clipboard.writeText(handoverText); setNotice('Riepilogo del giorno precedente copiato.'); }
+    try { await navigator.clipboard.writeText(handoverText); setNotice(`Passaggio ${handoverSource.label} copiato.`); }
     catch { setError('Impossibile copiare automaticamente. Seleziona e copia il riepilogo.'); }
+  }
+  async function saveScheduleRow(row) {
+    const staffName = (row.staff_name || '').trim();
+    if (!staffName) { setError('Inserisci un nominativo prima di salvare.'); return; }
+    setScheduleBusy(true); setError(''); setNotice('');
+    const payload = { shift_date: row.shift_date, shift: row.shift, role: row.role, staff_name: staffName, updated_by: session.user.id };
+    try {
+      const result = row.id
+        ? await supabase.from('atheryon_staff_shifts').update(payload).eq('id', row.id).select('*').single()
+        : await supabase.from('atheryon_staff_shifts').insert(payload).select('*').single();
+      if (result.error) {
+        // Keep the text/draft visible so the user can correct or retry.
+        setError(`Salvataggio non riuscito (${row.role} · ${staffName}): ${result.error.message}`);
+        return;
+      }
+      if (!result.data || !result.data.id) {
+        setError('Supabase non ha confermato il salvataggio: il nominativo è rimasto in bozza. Riprova.');
+        return;
+      }
+      const saved = { ...result.data, draftKey: result.data.id, dirty: false };
+      setScheduleRows(current => current.map(item => item.draftKey === row.draftKey ? saved : item));
+      setNotice(`Salvataggio confermato: ${row.role} · ${staffName}.`);
+      // Verify the record is readable from the table; don't erase the saved row if refresh fails.
+      const { data: check, error: checkError } = await supabase.from('atheryon_staff_shifts').select('id').eq('id', saved.id).maybeSingle();
+      if (checkError) setError(`Salvato, ma verifica lettura fallita: ${checkError.message}`);
+      else if (!check) setError('Inserimento confermato ma il record non è leggibile dopo il salvataggio. Verificare i permessi.');
+      else await loadSchedule();
+    } catch (e) {
+      setError(`Errore inatteso durante il salvataggio: ${e?.message || String(e)}. Il testo inserito è mantenuto.`);
+    } finally {
+      setScheduleBusy(false);
+    }
+  }
+  async function deleteScheduleRow(row) {
+    if (!row.id) { setScheduleRows(rows => rows.filter(item => item.draftKey !== row.draftKey)); return; }
+    if (!confirm(`Eliminare ${row.staff_name} (${row.role}) da questo turno?`)) return;
+    setScheduleBusy(true); setError('');
+    const { error: deleteError } = await supabase.from('atheryon_staff_shifts').delete().eq('id', row.id);
+    if (deleteError) setError(deleteError.message);
+    else { setNotice(`Rimosso ${row.staff_name} (${row.role}) dal turno.`); await loadSchedule(); }
+    setScheduleBusy(false);
   }
   const patientUpdates = id => updates.filter(u => u.patient_id === id && u.shift_date === date && u.shift === shift);
   const patientNurseUpdates = id => nurseUpdates.filter(u => u.patient_id === id && u.shift_date === date && u.shift === shift);
@@ -148,15 +290,73 @@ function App() {
   }, [session, calendarView]);
   function jumpToDate(value) { setDate(value); setCalendarView(false); }
 
-  if (!supabase) return <div className="setup"><div className="brand"><img src={logo} alt="Logo Atheryon"/><span>ATHERYON</span></div><h1>Configurazione necessaria</h1><p>Inserisci URL e Publishable key di Supabase nel file <code>.env</code> seguendo il README del progetto.</p></div>;
-  if (!session) return <main className="login-wrap"><div className="login-card"><div className="brand"><img src={logo} alt="Logo Atheryon"/><span>ATHERYON</span></div><p className="tagline">Consegne e pazienti ricoverati</p>
+  if (!supabase) return <div className="setup"><div className="brand"><img src={logo} alt="Logo Atheryon" style={{objectFit:'contain',borderRadius:0,background:'transparent',display:'block'}}/><span>ATHERYON</span></div><h1>Configurazione necessaria</h1><p>Inserisci URL e Publishable key di Supabase nel file <code>.env</code> seguendo il README del progetto.</p></div>;
+  if (!session) return <main className="login-wrap"><div className="login-card"><div className="brand"><img src={logo} alt="Logo Atheryon" style={{objectFit:'contain',borderRadius:0,background:'transparent',display:'block'}}/><span>ATHERYON</span></div><p className="tagline">Consegne e pazienti ricoverati</p>
     <div className="auth-switch"><button type="button" className={authMode==='login'?'selected':''} onClick={()=>{setAuthMode('login');setError('');setNotice('')}}>Accedi</button><button type="button" className={authMode==='signup'?'selected':''} onClick={()=>{setAuthMode('signup');setError('');setNotice('')}}><UserPlus size={16}/> Crea account</button></div>
     <form onSubmit={authMode==='login'?signIn:signUp}><label>Email personale<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="username"/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required autoComplete={authMode==='signup'?'new-password':'current-password'} minLength={authMode==='signup'?6:undefined}/></label>{authMode==='signup' && <label>Codice riservato<input type="password" value={inviteCode} onChange={e=>setInviteCode(e.target.value)} required autoComplete="off" placeholder="Codice fornito al personale"/></label>}<button className="primary" disabled={authBusy}>{authBusy?(authMode==='login'?'Accesso…':'Registrazione…'):(authMode==='login'?'Accedi':'Crea account')}</button></form>{error && <p className="error">{error}</p>}{notice && <p className="notice">{notice}</p>}<small>Accesso riservato al personale autorizzato.</small></div></main>;
 
   return <div className="app-shell">
-    <header className="topbar"><div className="brand"><img src={logo} alt="Atheryon"/><span>ATHERYON</span></div><button className="icon-btn" onClick={()=>supabase.auth.signOut()} aria-label="Esci"><LogOut size={19}/></button></header>
+    <header className="topbar"><div className="brand" style={{alignItems:'center'}}><img src={logo} alt="Atheryon" style={{objectFit:'contain',borderRadius:0,background:'transparent',display:'block',flexShrink:0}}/><span>ATHERYON</span></div><button className="icon-btn" onClick={()=>supabase.auth.signOut()} aria-label="Esci"><LogOut size={19}/></button></header>
     <main className="content">
-      {calendarView ? <section className="calendar-home">
+      <nav className="main-view-tabs"><button className={mainView==='handover'?'active':''} onClick={()=>setMainView('handover')}><ClipboardList size={16}/> Consegne</button><button className={mainView==='schedule'?'active':''} onClick={()=>setMainView('schedule')}><CalendarDays size={16}/> Turni</button></nav>
+      {mainView==='schedule' ? <section className="staff-schedule">
+        <div className="schedule-head"><div><p className="eyebrow">TURNI DEL PERSONALE</p><h1>Calendario mensile</h1><p className="muted">Tocca un giorno per aprire e modificare i turni.</p></div></div>
+        {error && <div className="error-banner" role="alert">{error}<button type="button" onClick={()=>setError('')}><X size={16}/></button></div>}
+        {notice && <div className="notice-banner" role="status">{notice}<button type="button" onClick={()=>setNotice('')}><X size={16}/></button></div>}
+        <div className="schedule-month-nav">
+          <button type="button" className="schedule-save" onClick={()=>setScheduleMonth(m=>{const d=new Date(`${m}T12:00:00`);d.setMonth(d.getMonth()-1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-01`;})}>‹ Mese precedente</button>
+          <h2>{new Date(`${scheduleMonth}T12:00:00`).toLocaleDateString('it-IT',{month:'long',year:'numeric'})}</h2>
+          <button type="button" className="schedule-save" onClick={()=>setScheduleMonth(m=>{const d=new Date(`${m}T12:00:00`);d.setMonth(d.getMonth()+1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-01`;})}>Mese successivo ›</button>
+          <button type="button" className="schedule-save" onClick={()=>setScheduleMonth(`${today().slice(0,7)}-01`)}>Oggi</button>
+        </div>
+        <div style={{overflowX:'auto'}}>
+          <div className="schedule-month-grid" style={{display:'grid',gridTemplateColumns:'repeat(7,minmax(110px,1fr))',gap:6,minWidth:790}}>
+            {['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].map(w=><div key={w} className="schedule-weekday" style={{textAlign:'center',fontWeight:700,padding:6}}>{w}</div>)}
+            {(() => {
+              const [yy,mm]=scheduleMonth.split('-').map(Number);
+              const first=new Date(yy,mm-1,1);
+              const offset=(first.getDay()+6)%7;
+              const count=new Date(yy,mm,0).getDate();
+              const days=[...Array(offset).fill(null),...Array.from({length:count},(_,i)=>`${yy}-${String(mm).padStart(2,'0')}-${String(i+1).padStart(2,'0')}`)];
+              return days.map((day,idx)=>day ? (
+                <button key={day} type="button" className="schedule-month-day" aria-label={`Apri modifica turni ${day}`} onClick={()=>setScheduleEditDay(day)} style={{textAlign:'left',border:'1px solid var(--border,#d9dfe7)',borderRadius:8,padding:5,minHeight:140,background:day===today()?'var(--surface-alt,#f5f8fc)':'var(--surface,#fff)',cursor:'pointer',color:'inherit'}}>
+                  <strong style={{display:'block',marginBottom:5}}>{Number(day.slice(-2))}</strong>
+                  {shifts.map(sh=>{
+                    const entries=scheduleRows.filter(r=>r.shift_date===day&&r.shift===sh);
+                    return <div key={sh} className="schedule-month-shift" style={{borderTop:'1px solid #e6e9ee',paddingTop:3,marginTop:3}}>
+                      <small style={{fontWeight:700}}>{sh}</small>
+                      {entries.length>0 && <div style={{fontSize:11,marginTop:3}}>{entries.map(r=><div key={r.draftKey} style={{margin:'2px 0'}}><b>{r.role}:</b> {r.staff_name || '(da completare)'}</div>)}</div>}
+                    </div>;
+                  })}
+                  <small style={{display:'block',marginTop:5,opacity:.75}}>Tocca per modificare</small>
+                </button>
+              ) : <div key={`empty-${idx}`} style={{minHeight:140}}/>);
+            })()}
+          </div>
+        </div>
+        {scheduleEditDay && <div role="presentation" onClick={()=>setScheduleEditDay(null)} style={{position:'fixed',inset:0,zIndex:1000,background:'rgba(0,0,0,.48)',display:'flex',alignItems:'center',justifyContent:'center',padding:12}}>
+          <div role="dialog" aria-modal="true" aria-label={`Modifica turni ${scheduleEditDay}`} onClick={e=>e.stopPropagation()} style={{background:'var(--surface,#fff)',color:'var(--text,#1d2733)',borderRadius:12,padding:16,width:'min(900px,100%)',maxHeight:'90vh',overflowY:'auto',boxShadow:'0 12px 40px rgba(0,0,0,.25)'}}>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10}}><h2 style={{margin:0}}>Turni del {new Date(`${scheduleEditDay}T12:00:00`).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</h2><button type="button" className="icon-btn" aria-label="Chiudi finestra" onClick={()=>setScheduleEditDay(null)}>✕</button></div>
+            {shifts.map(sh=><section key={sh} style={{border:'1px solid #dfe4ea',borderRadius:8,padding:10,marginTop:10}}>
+              <h3 style={{margin:'0 0 8px'}}>{sh}</h3>
+              {staffRoles.map(role=>{
+                const rows=scheduleRows.filter(r=>r.shift_date===scheduleEditDay&&r.shift===sh&&r.role===role);
+                return <div key={role} style={{marginBottom:8}}>
+                  <strong style={{fontSize:13}}>{role}</strong>
+                  {rows.map(r=><div key={r.draftKey} style={{display:'flex',gap:6,alignItems:'center',marginTop:4}}>
+                    <input aria-label={`Nominativo ${role}`} value={r.staff_name} placeholder={`Nome ${role}`} onChange={e=>changeScheduleName(r.draftKey,e.target.value)} style={{flex:1,minWidth:0}}/>
+                    <button type="button" className="schedule-save" disabled={scheduleBusy||(!r.dirty&&!!r.id)} onClick={()=>saveScheduleRow(r)}>{scheduleBusy?'Salvataggio…':r.id&&!r.dirty?'✓ Salvato':'Salva'}</button>
+                    <button type="button" className="icon-btn schedule-delete" disabled={scheduleBusy} onClick={()=>deleteScheduleRow(r)} aria-label="Elimina nominativo">×</button>
+                  </div>)}
+                  <button type="button" className="schedule-add-mini" style={{marginTop:4}} disabled={scheduleBusy} onClick={()=>addScheduleRow(role,scheduleEditDay,sh)}>+ Aggiungi {role}</button>
+                </div>;
+              })}
+            </section>)}
+            <div style={{display:'flex',justifyContent:'flex-end',marginTop:12}}><button type="button" className="schedule-save" onClick={()=>setScheduleEditDay(null)}>Chiudi</button></div>
+          </div>
+        </div>}
+        <p className="schedule-hint">Per ogni turno puoi inserire più persone di qualsiasi ruolo. Le modifiche si salvano riga per riga.</p>
+      </section> : calendarView ? <section className="calendar-home">
         <div className="calendar-home-head"><div><p className="eyebrow">CALENDARIO RICOVERI</p><h1>Seleziona un giorno</h1><p className="muted">Scorri per navigare tra le date e aprire le consegne.</p></div><button className="today-jump" onClick={()=>{setDate(today()); setCalendarView(true); if(todayRowRef.current) todayRowRef.current.scrollIntoView({block:'center',behavior:'smooth'})}}>Oggi</button></div>
         <label className="calendar-search"><CalendarDays size={18}/><span>Vai a una data lontana</span><input aria-label="Cerca una data" type="date" value={date} onChange={e=>jumpToDate(e.target.value)}/></label>
         <div className="calendar-scroll" aria-label="Calendario a scorrimento">
@@ -167,13 +367,13 @@ function App() {
       <section className="filters"><label className="date-field"><CalendarDays size={18}/><input id="board-date-search" type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><div className="shift-tabs">{shifts.map(s=><button key={s} className={shift===s?'selected':''} onClick={()=>setShift(s)}>{s}</button>)}</div></section>
       <section className="handover-summary">
         <div className="handover-head">
-          <div><p className="eyebrow">PASSAGGIO CONSEGNE</p><h2>Riepilogo del giorno precedente</h2><p className="muted">{previousDate.split('-').reverse().join('/')} · Medici e infermieri</p></div>
+          <div><p className="eyebrow">PASSAGGIO CONSEGNE</p><h2>Consegna da: {handoverSource.shift}</h2><p className="muted">{handoverSource.label} · Medici e infermieri</p></div>
           <button className="copy-handover" onClick={copyHandover} disabled={!handoverText}><ClipboardList size={16}/> Copia riepilogo</button>
         </div>
-        {previousDayHandover.length === 0 ? <p className="handover-empty">Nessun aggiornamento del giorno precedente per i ricoverati attivi.</p> : <div className="handover-list">
+        {previousDayHandover.length === 0 ? <p className="handover-empty">Nessun aggiornamento del turno precedente per i ricoverati attivi.</p> : <div className="handover-list">
           {previousDayHandover.map(({patient,med,nurse}) => <article className="handover-patient" key={patient.id}>
             <strong>{patient.animal_name}</strong><small>{[patient.species,patient.sex,patient.age].filter(Boolean).join(' · ')}</small>
-            {med.map(u=><div className="handover-note med" key={`med-${u.id}`}><small>Medico · {u.shift} · {new Date(u.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small><p>{u.update_text}</p></div>)}
+            {med.map(u=><div className="handover-note med" key={`med-${u.id}`}><small>Medico · {u.shift} · {new Date(u.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small>{u.update_text && <p>{u.update_text}</p>}{u.audio_path && <AudioUpdatePlayer audioPath={u.audio_path}/>}</div>)}
             {nurse.map(u=><div className="handover-note nurse" key={`nurse-${u.id}`}><small>Infermieristico · {u.shift} · {u.author_label || 'Personale'} · {new Date(u.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small><p>{u.note_text}</p></div>)}
           </article>)}
         </div>}
@@ -183,7 +383,7 @@ function App() {
       {error && <div className="error-banner">{error}<button onClick={()=>setError('')}><X size={16}/></button></div>}{notice && <div className="notice-banner">{notice}<button onClick={()=>setNotice('')}><X size={16}/></button></div>}
       {visible.length===0 ? <div className="empty"><PawPrint size={30}/><h3>Nessun paziente {activeTab==='active'?'ricoverato':'nello storico'}</h3><p>{activeTab==='active'?'Aggiungi il primo paziente per iniziare le consegne.':'Le dimissioni compariranno qui.'}</p></div> : <div className="patient-list">{visible.map(p=><article className="patient-card" key={p.id}><div className="patient-head"><div className="avatar"><PawPrint size={20}/></div><div className="patient-title"><h2>{p.animal_name}</h2><p>{[p.species,p.sex,p.age].filter(Boolean).join(' · ') || 'Dati non specificati'}</p><small>Proprietario: {p.owner_surname || '—'}</small></div><button className="text-btn" onClick={()=>openEdit(p)}>Modifica</button></div>{p.anamnesis && <div className="anamnesis"><strong>Anamnesi</strong><p>{p.anamnesis}</p></div>}
         <div className="updates"><div className="notes-tabs"><button className={notesTab==='general'?'active':''} onClick={()=>setNotesTab('general')}><ClipboardList size={15}/> Aggiornamenti</button><button className={notesTab==='nurse'?'active':''} onClick={()=>setNotesTab('nurse')}><Stethoscope size={15}/> Infermieristici</button></div>
-          {notesTab==='general' ? <><div className="updates-title"><ClipboardList size={17}/><strong>Aggiornamenti</strong><span>{date.split('-').reverse().join('/')} · {shift}</span></div>{patientUpdates(p.id).map(u=><div className="update-entry" key={u.id}>{u.update_text}<small>{new Date(u.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small></div>)}<div className="update-input"><textarea placeholder="Scrivi un aggiornamento per questo turno…" value={updateText[p.id]||''} onChange={e=>setUpdateText(v=>({...v,[p.id]:e.target.value}))}/><button onClick={()=>addUpdate(p.id,'general')} disabled={!(updateText[p.id]||'').trim()}><Check size={17}/> Salva</button></div></>
+          {notesTab==='general' ? <><div className="updates-title"><ClipboardList size={17}/><strong>Aggiornamenti</strong><span>{date.split('-').reverse().join('/')} · {shift}</span></div>{patientUpdates(p.id).map(u=><div className="update-entry" key={u.id} style={{display:'flex',alignItems:'center',gap:8}}><div style={{flex:1,minWidth:0}}>{u.update_text && <span>{u.update_text}</span>}{u.audio_path && <AudioUpdatePlayer audioPath={u.audio_path}/>}<small>{new Date(u.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small></div><button type="button" className="icon-btn" title="Elimina aggiornamento" aria-label="Elimina aggiornamento" onClick={()=>deleteUpdate(u)} style={{color:'#a3483c',flexShrink:0}}><Trash2 size={16}/></button></div>)}<div className="update-input"><textarea placeholder="Scrivi un aggiornamento per questo turno…" value={updateText[p.id]||''} onChange={e=>setUpdateText(v=>({...v,[p.id]:e.target.value}))}/><button onClick={()=>addUpdate(p.id,'general')} disabled={!(updateText[p.id]||'').trim()}><Check size={17}/> Salva</button></div><div className="voice-update-controls" style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',marginTop:8}}><button style={{border:0,borderRadius:9,padding:'9px 12px',background:recordingPatientId===p.id?'#fae3e1':'#e4f0ed',color:recordingPatientId===p.id?'#a23c33':'#2d6c60',font:'700 12px DM Sans',display:'inline-flex',gap:6,alignItems:'center',cursor:'pointer'}} type="button" onClick={()=>recordingPatientId===p.id?stopVoiceUpdate():startVoiceUpdate(p.id)} disabled={audioBusy || (recordingPatientId!==null && recordingPatientId!==p.id)} className={recordingPatientId===p.id?'recording':''}>{recordingPatientId===p.id?<><Square size={15}/> Termina e salva audio</>:<><Mic size={16}/> Registra messaggio vocale</>}</button>{audioBusy && <small>Caricamento e salvataggio audio…</small>}{audioError && <small className="audio-error" style={{color:'#a3483c'}}>{audioError}<button style={{border:0,background:'transparent',color:'inherit'}} type="button" onClick={()=>setAudioError('')}>×</button></small>}</div></>
           : <><div className="updates-title"><Stethoscope size={17}/><strong>Note infermieristiche</strong><span>{date.split('-').reverse().join('/')} · {shift}</span></div>{patientNurseUpdates(p.id).map(u=><div className="nurse-entry" key={u.id}><div>{u.note_text}</div><small>{u.author_label || 'Personale'} · {new Date(u.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small></div>)}<div className="update-input"><textarea placeholder="Annotazione infermieristica del turno…" value={nurseText[p.id]||''} onChange={e=>setNurseText(v=>({...v,[p.id]:e.target.value}))}/><button onClick={()=>addUpdate(p.id,'nurse')} disabled={!(nurseText[p.id]||'').trim()}><Check size={17}/> Salva</button></div></>}
         </div>
         <div className="card-footer actions-footer">{activeTab==='active' && <button className="discharge" onClick={()=>discharge(p)}>Registra dimissione</button>}<button className="delete-patient" onClick={()=>deletePatient(p)}><Trash2 size={15}/> Elimina ricoverato</button></div>

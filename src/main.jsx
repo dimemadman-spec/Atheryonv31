@@ -21,6 +21,21 @@ const getAutomaticShift = () => {
 };
 const blankForm = () => ({ animal_name:'', owner_surname:'', species:'', sex:'', age:'', anamnesis:'' });
 
+// Mostra il nome ricavandolo dall'indirizzo email (es. FabioLabianca -> Fabio Labianca).
+function formatPersonName(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  const localPart = raw.includes('@') ? raw.split('@')[0] : raw;
+  const words = localPart
+    .replace(/([a-zà-öø-ÿ])([A-Z])/g, '$1 $2')
+    .replace(/[._-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return words.split(' ').filter(Boolean)
+    .map(word => word.charAt(0).toLocaleUpperCase('it-IT') + word.slice(1).toLocaleLowerCase('it-IT'))
+    .join(' ');
+}
+
 function PatientAvatar({ photoPath, className = '' }) {
   const [url, setUrl] = useState('');
   useEffect(() => {
@@ -275,7 +290,7 @@ function App() {
     const text = ((kind === 'nurse' ? nurseText : updateText)[patientId] || '').trim(); if (!text) return;
     const table = kind === 'nurse' ? 'nurse_updates' : 'patient_updates';
     const payload = kind === 'nurse'
-      ? { patient_id: patientId, note_text: text, shift_date: date, shift, author_id: session.user.id, author_label: session.user.email || 'Infermiere' }
+      ? { patient_id: patientId, note_text: text, shift_date: date, shift, author_id: session.user.id, author_label: formatPersonName(session.user.email) || 'Infermiere' }
       : { patient_id: patientId, update_text: text, shift_date: date, shift, author_id: session.user.id };
     const { error } = await supabase.from(table).insert(payload);
     if (error) setError(error.message); else { stateSetter(v => ({ ...v, [patientId]: '' })); await loadData(); }
@@ -373,7 +388,7 @@ function App() {
   const handoverText = useMemo(() => previousDayHandover.map(({patient,med,nurse}) => {
     const lines = [`${patient.animal_name} (${[patient.species,patient.sex,patient.age].filter(Boolean).join(' · ')})`];
     med.forEach(u => lines.push(`Medico · ${u.shift || 'Turno'} · ${u.update_text || (u.audio_path ? 'Messaggio vocale allegato' : '')}`));
-    nurse.forEach(u => lines.push(`Infermieristico · ${u.shift || 'Turno'} · ${u.author_label || 'Personale'} · ${u.note_text}`));
+    nurse.forEach(u => lines.push(`Infermieristico · ${u.shift || 'Turno'} · ${formatPersonName(u.author_label) || 'Personale'} · ${u.note_text}`));
     return lines.join('\n');
   }).join('\n\n'), [previousDayHandover]);
   async function copyHandover() {

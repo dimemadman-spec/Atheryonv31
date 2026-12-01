@@ -554,3 +554,24 @@ html,body{background:#e8eee5;color:var(--holiday-ink)}
 
 /* Etichette dei turni in nero, come richiesto */
 .schedule-shift-label{color:#111!important}
+
+
+/* Foto profilo animale più visibile nelle schede paziente */
+.patient-head > .avatar{
+  width:60px;
+  height:60px;
+  flex:0 0 60px;
+  border-radius:15px;
+}
+.patient-head > .avatar .patient-avatar-photo{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+@media(max-width:600px){
+  .patient-head > .avatar{
+    width:56px;
+    height:56px;
+    flex-basis:56px;
+  }
+}

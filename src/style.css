@@ -45,3 +45,17 @@
   background: #ffffff !important;
   padding: 2px;
 }
+
+
+/* Colori professioni turni Atheryon */
+.schedule-month-entries{display:grid;gap:4px;margin-top:5px}
+.schedule-person{display:flex;flex-wrap:wrap;gap:3px 5px;align-items:baseline;padding:4px 6px;border-left:3px solid currentColor;border-radius:5px;font-size:12px;line-height:1.35;font-weight:600}
+.schedule-person b{font-weight:800}
+.schedule-person span{font-weight:700}
+.schedule-role-title{display:inline-block;font-size:14px;margin:2px 0 4px}
+.schedule-role-input{font-weight:600;border-left:4px solid currentColor!important}
+.role-nurse{color:#207347!important;background:#e8f5ec}
+.role-doctor{color:#205ca8!important;background:#eaf2fc}
+.role-anesthesia{color:#7041a0!important;background:#f1eafb}
+.role-diagnostics{color:#a85a08!important;background:#fff1df}
+.role-surgery{color:#8b2635!important;background:#f9e9eb}

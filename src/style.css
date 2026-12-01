@@ -350,3 +350,48 @@ html,body{background:#fbf0e8;color:var(--sunset-ink)}
   .patient-card{box-shadow:0 3px 11px #754b5410}
   .staff-schedule{background:linear-gradient(145deg,#fff7f1,#f8e9e3 65%,#f3e9ee)}
 }
+
+
+/* Tema tramonto: versione leggermente più scura, mantenendo testi ben leggibili */
+:root{
+  --sunset-bg:#ead5ca;
+  --sunset-ink:#382630;
+}
+html,body{background:#ead5ca;color:#382630}
+.app-shell{background:linear-gradient(180deg,#e8cfc2 0%,#efdbd0 38%,#ead6d3 72%,#e5d7e3 100%);color:#382630}
+.main-view-tabs{background:linear-gradient(110deg,#e8c9bf,#eed4c2 55%,#e3cfdf);border-color:#d9b8ae}
+.main-view-tabs button{color:#634b57}
+.main-view-tabs button.active{background:#f5e5db;color:#783e49}
+.shift-tabs{background:#e2c9c5}
+.shift-tabs button{color:#674f56}
+.shift-tabs button.selected{background:#f5e4d9;color:#793e45}
+.patient-card:nth-child(4n+1){background:linear-gradient(125deg,#f4dfd4,#edcfc4)}
+.patient-card:nth-child(4n+2){background:linear-gradient(125deg,#f4e1c9,#e9d1b4)}
+.patient-card:nth-child(4n+3){background:linear-gradient(125deg,#f1d8d6,#e8c6ce)}
+.patient-card:nth-child(4n){background:linear-gradient(125deg,#f0dcd7,#e2cddd)}
+.anamnesis{background:#eed7cd;color:#49343e}
+.update-entry:nth-child(odd){background:#efd3c8;color:#49343e}
+.update-entry:nth-child(even){background:#e8d5df;color:#49343e}
+.nurse-entry{background:#ead4ca;color:#49343e}
+.notes-tabs button{background:#f0ddd3;border-color:#ddc1b6}
+.notes-tabs button.active{background:#e8c8bd;border-color:#d5a99c}
+.calendar-scroll{background:#f1dfd5;border-color:#d9bdb2}
+.calendar-day{background:#f5e6de;color:#49343e}
+.calendar-day.today{background:#edcbbd;border-color:#c77c6d}
+.calendar-day.chosen:not(.today){background:#e6d1df;border-color:#a97891}
+.staff-schedule{background:linear-gradient(145deg,#f2dfd5,#ecd4ca 58%,#e7d5df);border-color:#d8bdb4}
+.schedule-row{background:#ecd6cc;border-color:#d9bdb4}
+.schedule-month-day{background:#f3e1d7;border-color:#d9bdb4;color:#49343e}
+.schedule-month-day.is-today{background:#edcbbd;border-color:#c77c6d}
+.handover-summary{background:linear-gradient(125deg,#f2dfd5,#ead3d1 60%,#e6d4df);border-color:#d9bdb4}
+.handover-patient{background:#f1ddd3;border-color:#dcc2b8;color:#49343e}
+.handover-note{background:#ebd1c5;color:#49343e}
+.handover-note.nurse{background:#e8d4d7}
+.modal{background:#f3e2d9;color:#382630}
+.modal input,.modal textarea,.login-card input,.search,.date-field{background:#f8eee8;color:#382630;border-color:#d9bdb4}
+.login-card{background:linear-gradient(145deg,#f7e9df,#edd5ca);color:#382630}
+.empty{background:linear-gradient(135deg,#f1dfd6,#ead5d6);color:#6e5660;border-color:#d7b8ae}
+@media(max-width:600px){
+  .app-shell{background:linear-gradient(180deg,#e8cfc2 0%,#efdbd0 45%,#e7d5df 100%)}
+  .staff-schedule{background:linear-gradient(145deg,#f2dfd5,#ecd4ca 65%,#e7d5df)}
+}

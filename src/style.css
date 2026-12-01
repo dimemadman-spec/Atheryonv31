@@ -477,3 +477,33 @@ html,body{background:#e8eee5;color:var(--holiday-ink)}
   .patient-card{box-shadow:0 3px 11px #294b3712}
   .staff-schedule{background:linear-gradient(145deg,#f3f4e9,#e5eddf 65%,#f0e4df)}
 }
+
+
+/* Calendario turni: rientra interamente nello schermo del telefono */
+@media(max-width:600px){
+  .staff-schedule{box-sizing:border-box;width:100%;max-width:100%;padding-left:5px;padding-right:5px;overflow-x:hidden}
+  .schedule-month-grid{
+    box-sizing:border-box;
+    display:grid;
+    grid-template-columns:repeat(7,minmax(0,1fr));
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    margin-left:0;
+    gap:2px;
+  }
+  .schedule-weekday,.schedule-month-day{min-width:0;max-width:100%;box-sizing:border-box}
+  .schedule-month-day{padding-left:2px;padding-right:2px;overflow:hidden}
+  .schedule-day-shifts,.schedule-day-shift,.schedule-day-names{min-width:0;max-width:100%}
+  .schedule-person{
+    display:block;
+    width:128%;
+    max-width:none;
+    font-size:7px;
+    line-height:1.2;
+    white-space:nowrap;
+    overflow:visible;
+    transform:scaleX(.78);
+    transform-origin:left center;
+  }
+}

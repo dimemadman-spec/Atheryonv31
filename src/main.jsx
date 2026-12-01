@@ -336,7 +336,7 @@ function App() {
                       <span className="schedule-shift-letter">{['M','P','N'][si]}</span>
                       <span className="schedule-initials">
                         {entries.slice(0,2).map(r=>{
-                          const initials=(r.staff_name||'?').trim().split(/\\s+/).filter(Boolean).slice(0,2).map(n=>n[0]?.toUpperCase()).join('') || '?';
+                          const initials=(r.staff_name||'?').trim().split(/\s+/).filter(Boolean).slice(0,2).map(n=>n[0]?.toUpperCase()).join('') || '?';
                           return <i key={r.draftKey} className={`role-${staffRoleMeta[r.role] || 'doctor'}`} title={`${r.role}: ${r.staff_name || 'Da completare'}`}>{initials}</i>;
                         })}
                         {entries.length>2 && <em>+{entries.length-2}</em>}

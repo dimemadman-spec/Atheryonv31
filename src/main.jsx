@@ -212,8 +212,10 @@ function App() {
       }
       setShowForm(false); setEditing(null); setForm(blankForm()); setPhotoFile(null); setPhotoPreview(''); setRemovePhoto(false);
       await loadData();
-    } catch (err) { setError(err?.message || 'Errore durante il salvataggio del paziente.'); }
-    finally { setPhotoBusy(false); }
+    } catch (err) {
+      if (patientId && !editing) setEditing({ id: patientId, ...payload, photo_path: null });
+      setError(err?.message || 'Errore durante il salvataggio del paziente.');
+    } finally { setPhotoBusy(false); }
   }
   function openEdit(p) {
     setEditing(p);
@@ -302,7 +304,15 @@ function App() {
     const confirmText = `Eliminare DEFINITIVAMENTE ${p.animal_name}? Verranno cancellati anche gli aggiornamenti e le note infermieristiche associate. Questa operazione non si può annullare.`;
     if (!confirm(confirmText)) return;
     const { error } = await supabase.rpc('atheryon_delete_patient', { patient_uuid: p.id });
-    if (error) setError(error.message); else { setNotice(`${p.animal_name} eliminato definitivamente.`); await loadData(); }
+    if (error) setError(error.message);
+    else {
+      if (p.photo_path) {
+        const { error: photoDeleteError } = await supabase.storage.from('atheryon-patient-photos').remove([p.photo_path]);
+        if (photoDeleteError) setError(`Paziente eliminato, ma la foto non è stata rimossa dal deposito: ${photoDeleteError.message}`);
+        else setNotice(`${p.animal_name} e la sua foto sono stati eliminati.`);
+      } else setNotice(`${p.animal_name} eliminato definitivamente.`);
+      await loadData();
+    }
   }
   const previousDate = (() => { const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate()-1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; })();
   const handoverSource = (() => {

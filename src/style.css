@@ -126,3 +126,25 @@
   .schedule-shift-label{font-size:9px}
   .schedule-person{font-size:10px;line-height:1.3;padding:3px 2px}
 }
+
+
+/* Turni mobile: nominativi sempre su una sola riga, in grassetto */
+.schedule-day-names{min-width:0;overflow:visible}
+.schedule-person{
+  display:block;
+  width:128%;
+  max-width:none;
+  padding:2px 0;
+  font-size:8px;
+  line-height:1.25;
+  font-weight:800;
+  white-space:nowrap;
+  overflow-wrap:normal;
+  word-break:keep-all;
+  transform:scaleX(.78);
+  transform-origin:left center;
+}
+.schedule-person b{font-weight:900;white-space:nowrap}
+@media (max-width:600px){
+  .schedule-person{font-size:8px;white-space:nowrap;overflow-wrap:normal;word-break:keep-all}
+}

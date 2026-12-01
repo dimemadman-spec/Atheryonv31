@@ -318,30 +318,31 @@ function App() {
           <button type="button" className="schedule-save" onClick={()=>setScheduleMonth(m=>{const d=new Date(`${m}T12:00:00`);d.setMonth(d.getMonth()+1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-01`;})}>Mese successivo ›</button>
           <button type="button" className="schedule-save" onClick={()=>setScheduleMonth(`${today().slice(0,7)}-01`)}>Oggi</button>
         </div>
-        <div style={{overflowX:'auto'}}>
-          <div className="schedule-month-grid" style={{display:'grid',gridTemplateColumns:'repeat(7,minmax(110px,1fr))',gap:6,minWidth:790}}>
-            {['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].map(w=><div key={w} className="schedule-weekday" style={{textAlign:'center',fontWeight:700,padding:6}}>{w}</div>)}
-            {(() => {
-              const [yy,mm]=scheduleMonth.split('-').map(Number);
-              const first=new Date(yy,mm-1,1);
-              const offset=(first.getDay()+6)%7;
-              const count=new Date(yy,mm,0).getDate();
-              const days=[...Array(offset).fill(null),...Array.from({length:count},(_,i)=>`${yy}-${String(mm).padStart(2,'0')}-${String(i+1).padStart(2,'0')}`)];
-              return days.map((day,idx)=>day ? (
-                <button key={day} type="button" className="schedule-month-day" aria-label={`Apri modifica turni ${day}`} onClick={()=>setScheduleEditDay(day)} style={{textAlign:'left',border:'1px solid var(--border,#d9dfe7)',borderRadius:8,padding:5,minHeight:140,background:day===today()?'var(--surface-alt,#f5f8fc)':'var(--surface,#fff)',cursor:'pointer',color:'inherit'}}>
-                  <strong style={{display:'block',marginBottom:5}}>{Number(day.slice(-2))}</strong>
+        <div className="schedule-month-grid">
+          {['L','M','M','G','V','S','D'].map((w,i)=><div key={i} className="schedule-weekday">{w}</div>)}
+          {(() => {
+            const [yy,mm]=scheduleMonth.split('-').map(Number);
+            const first=new Date(yy,mm-1,1);
+            const offset=(first.getDay()+6)%7;
+            const count=new Date(yy,mm,0).getDate();
+            const days=[...Array(offset).fill(null),...Array.from({length:count},(_,i)=>`${yy}-${String(mm).padStart(2,'0')}-${String(i+1).padStart(2,'0')}`)];
+            return days.map((day,idx)=>day ? (
+              <button key={day} type="button" className={`schedule-month-day ${day===today()?'is-today':''}`} aria-label={`Apri i turni del ${day}`} onClick={()=>setScheduleEditDay(day)}>
+                <strong className="schedule-day-number">{Number(day.slice(-2))}</strong>
+                <div className="schedule-day-shifts">
                   {shifts.map(sh=>{
                     const entries=scheduleRows.filter(r=>r.shift_date===day&&r.shift===sh);
-                    return <div key={sh} className="schedule-month-shift" style={{borderTop:'1px solid #e6e9ee',paddingTop:3,marginTop:3}}>
-                      <small style={{fontWeight:700}}>{sh}</small>
-                      {entries.length>0 && <div className="schedule-month-entries">{entries.map(r=><div key={r.draftKey} className={`schedule-person role-${staffRoleMeta[r.role] || 'doctor'}`}><b>{r.role}:</b><span>{r.staff_name || '(da completare)'}</span></div>)}</div>}
+                    return <div key={sh} className="schedule-day-shift">
+                      <span className="schedule-shift-label">{sh}</span>
+                      {entries.length>0 ? <div className="schedule-day-names">
+                        {entries.map(r=><span key={r.draftKey} className={`schedule-person role-${staffRoleMeta[r.role] || 'doctor'}`}><b>{r.staff_name || '(da completare)'}</b></span>)}
+                      </div> : <span className="schedule-no-name">—</span>}
                     </div>;
                   })}
-                  <small style={{display:'block',marginTop:5,opacity:.75}}>Tocca per modificare</small>
-                </button>
-              ) : <div key={`empty-${idx}`} style={{minHeight:140}}/>);
-            })()}
-          </div>
+                </div>
+              </button>
+            ) : <div key={`empty-${idx}`} className="schedule-month-empty"/>);
+          })()}
         </div>
         {scheduleEditDay && <div role="presentation" onClick={()=>setScheduleEditDay(null)} style={{position:'fixed',inset:0,zIndex:1000,background:'rgba(0,0,0,.48)',display:'flex',alignItems:'center',justifyContent:'center',padding:12}}>
           <div role="dialog" aria-modal="true" aria-label={`Modifica turni ${scheduleEditDay}`} onClick={e=>e.stopPropagation()} style={{background:'var(--surface,#fff)',color:'var(--text,#1d2733)',borderRadius:12,padding:16,width:'min(900px,100%)',maxHeight:'90vh',overflowY:'auto',boxShadow:'0 12px 40px rgba(0,0,0,.25)'}}>

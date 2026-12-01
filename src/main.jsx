@@ -11,6 +11,13 @@ const shifts = ['Mattina', 'Pomeriggio', 'Notte'];
 const staffRoles = ['Infermiere', 'Medico', 'Anestesista', 'Diagnostica', 'Chirurgo'];
 const staffRoleMeta = { Infermiere:'nurse', Medico:'doctor', Anestesista:'anesthesia', Diagnostica:'diagnostics', Chirurgo:'surgery' };
 const today = () => new Date().toLocaleDateString('en-CA');
+const getAutomaticShift = () => {
+  const now = new Date();
+  const minutes = now.getHours() * 60 + now.getMinutes();
+  if (minutes >= 8 * 60 + 30 && minutes < 15 * 60) return 'Mattina';
+  if (minutes >= 15 * 60 && minutes < 21 * 60) return 'Pomeriggio';
+  return 'Notte';
+};
 const blankForm = () => ({ animal_name:'', owner_surname:'', species:'', sex:'', age:'', anamnesis:'' });
 
 function AudioUpdatePlayer({ audioPath }) {
@@ -42,7 +49,8 @@ function App() {
   const [date, setDate] = useState(today());
   const [calendarView, setCalendarView] = useState(true);
   const todayRowRef = useRef(null);
-  const [shift, setShift] = useState('Mattina');
+  const [shift, setShift] = useState(getAutomaticShift);
+  const automaticShiftRef = useRef(getAutomaticShift());
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -101,6 +109,18 @@ function App() {
   function changeScheduleName(rowKey, staffName) {
     setScheduleRows(rows => rows.map(row => row.draftKey === rowKey ? { ...row, staff_name: staffName, dirty: true } : row));
   }
+  useEffect(() => {
+    const syncAutomaticShift = () => {
+      const currentShift = getAutomaticShift();
+      if (currentShift !== automaticShiftRef.current) {
+        automaticShiftRef.current = currentShift;
+        setShift(currentShift);
+      }
+    };
+    const timer = setInterval(syncAutomaticShift, 30 * 1000);
+    return () => clearInterval(timer);
+  }, []);
+
   useEffect(() => { loadSchedule(); }, [session, scheduleMonth]);
   useEffect(() => { loadData(); }, [session]);
   useEffect(() => {

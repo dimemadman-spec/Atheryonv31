@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createClient } from '@supabase/supabase-js';
-import { Activity, CalendarDays, ClipboardList, LogOut, Plus, Search, X, Check, PawPrint, Trash2, UserPlus, Stethoscope, Mic, Square } from 'lucide-react';
+import heic2any from 'heic2any';
+import { Activity, CalendarDays, ClipboardList, LogOut, Plus, Search, X, Check, PawPrint, Trash2, UserPlus, Stethoscope, Mic, Square, ImagePlus } from 'lucide-react';
 import './style.css';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
@@ -11,7 +12,82 @@ const shifts = ['Mattina', 'Pomeriggio', 'Notte'];
 const staffRoles = ['Infermiere', 'Medico', 'Anestesista', 'Diagnostica', 'Chirurgo'];
 const staffRoleMeta = { Infermiere:'nurse', Medico:'doctor', Anestesista:'anesthesia', Diagnostica:'diagnostics', Chirurgo:'surgery' };
 const today = () => new Date().toLocaleDateString('en-CA');
+const getAutomaticShift = () => {
+  const now = new Date();
+  const minutes = now.getHours() * 60 + now.getMinutes();
+  if (minutes >= 8 * 60 + 30 && minutes < 15 * 60) return 'Mattina';
+  if (minutes >= 15 * 60 && minutes < 21 * 60) return 'Pomeriggio';
+  return 'Notte';
+};
 const blankForm = () => ({ animal_name:'', owner_surname:'', species:'', sex:'', age:'', anamnesis:'' });
+
+function PatientAvatar({ photoPath, className = '' }) {
+  const [url, setUrl] = useState('');
+  useEffect(() => {
+    let alive = true;
+    setUrl('');
+    if (!photoPath || !supabase) return;
+    supabase.storage.from('atheryon-patient-photos').createSignedUrl(photoPath, 60 * 60)
+      .then(({ data, error }) => { if (alive && !error) setUrl(data?.signedUrl || ''); });
+    return () => { alive = false; };
+  }, [photoPath]);
+  return <div className={`avatar ${className}`}>{url ? <img className="patient-avatar-photo" src={url} alt="Foto paziente"/> : <PawPrint size={20}/>}</div>;
+}
+
+async function compressPatientPhoto(file) {
+  if (!file || (!file.type.startsWith('image/') && !/\\.(heic|heif)$/i.test(file.name || ''))) {
+    throw new Error('Seleziona una fotografia valida dalla galleria.');
+  }
+  if (file.size > 20 * 1024 * 1024) throw new Error('La foto originale è troppo grande (massimo 20 MB).');
+
+  // Le foto HEIC/HEIF di molti telefoni non sono leggibili direttamente dal browser:
+  // convertirle prima in JPEG, poi ridimensionarle come le altre immagini.
+  const isHeic = /image\\/(heic|heif)/i.test(file.type) || /\\.(heic|heif)$/i.test(file.name || '');
+  let inputFile = file;
+  if (isHeic) {
+    try {
+      const converted = await heic2any({ blob:file, toType:'image/jpeg', quality:0.9 });
+      inputFile = Array.isArray(converted) ? converted[0] : converted;
+    } catch (err) {
+      throw new Error('Non riesco a convertire questa foto HEIC. Prova a salvarla come JPG dalla galleria e poi selezionala di nuovo.');
+    }
+  }
+
+  let source = null;
+  let bitmap = null;
+  let objectUrl = '';
+  try {
+    if (typeof createImageBitmap === 'function') {
+      try { bitmap = await createImageBitmap(inputFile); source = bitmap; } catch (_) { source = null; }
+    }
+    if (!source) {
+      objectUrl = URL.createObjectURL(inputFile);
+      source = await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error('Il file immagine non è leggibile. Prova a scegliere una foto JPG, PNG o HEIC.'));
+        image.src = objectUrl;
+      });
+    }
+    const width = source.width || source.naturalWidth;
+    const height = source.height || source.naturalHeight;
+    if (!width || !height) throw new Error('Impossibile leggere le dimensioni della fotografia.');
+    const maxSide = 1280;
+    const scale = Math.min(1, maxSide / Math.max(width, height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Impossibile elaborare la fotografia su questo dispositivo.');
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((resolve, reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error('Compressione della foto non riuscita.')), 'image/jpeg', 0.84));
+    if (blob.size > 3 * 1024 * 1024) throw new Error('La foto compressa supera il limite consentito (3 MB).');
+    return blob;
+  } finally {
+    bitmap?.close?.();
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+  }
+}
 
 function AudioUpdatePlayer({ audioPath }) {
   const [url, setUrl] = useState('');
@@ -42,13 +118,18 @@ function App() {
   const [date, setDate] = useState(today());
   const [calendarView, setCalendarView] = useState(true);
   const todayRowRef = useRef(null);
-  const [shift, setShift] = useState('Mattina');
+  const [shift, setShift] = useState(getAutomaticShift);
+  const automaticShiftRef = useRef(getAutomaticShift());
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
   const [activeTab, setActiveTab] = useState('active');
   const [notesTab, setNotesTab] = useState('general');
   const [form, setForm] = useState(blankForm());
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState('');
+  const [removePhoto, setRemovePhoto] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [updateText, setUpdateText] = useState({});
   const [nurseText, setNurseText] = useState({});
   const [error, setError] = useState('');
@@ -101,6 +182,18 @@ function App() {
   function changeScheduleName(rowKey, staffName) {
     setScheduleRows(rows => rows.map(row => row.draftKey === rowKey ? { ...row, staff_name: staffName, dirty: true } : row));
   }
+  useEffect(() => {
+    const syncAutomaticShift = () => {
+      const currentShift = getAutomaticShift();
+      if (currentShift !== automaticShiftRef.current) {
+        automaticShiftRef.current = currentShift;
+        setShift(currentShift);
+      }
+    };
+    const timer = setInterval(syncAutomaticShift, 30 * 1000);
+    return () => clearInterval(timer);
+  }, []);
+
   useEffect(() => { loadSchedule(); }, [session, scheduleMonth]);
   useEffect(() => { loadData(); }, [session]);
   useEffect(() => {
@@ -131,15 +224,50 @@ function App() {
     setAuthBusy(false);
   }
   async function savePatient(e) {
-    e.preventDefault(); setError('');
+    e.preventDefault(); setError(''); setPhotoBusy(true);
     const payload = { ...form, animal_name: form.animal_name.trim() };
-    const result = editing
-      ? await supabase.from('patients').update(payload).eq('id', editing.id)
-      : await supabase.from('patients').insert({ ...payload, created_by: session.user.id });
-    if (result.error) { setError(result.error.message); return; }
-    setShowForm(false); setEditing(null); setForm(blankForm()); await loadData();
+    let patientId = editing?.id;
+    const oldPhotoPath = editing?.photo_path || null;
+    try {
+      const result = editing
+        ? await supabase.from('patients').update(payload).eq('id', editing.id)
+        : await supabase.from('patients').insert({ ...payload, created_by: session.user.id }).select('id').single();
+      if (result.error) throw result.error;
+      if (!editing) patientId = result.data?.id;
+      if (!patientId) throw new Error('Paziente salvato ma non è stato possibile recuperare il suo identificativo.');
+      if (photoFile) {
+        const compressed = await compressPatientPhoto(photoFile);
+        const newPath = `${patientId}/profile-${Date.now()}.jpg`;
+        const { error: uploadError } = await supabase.storage.from('atheryon-patient-photos').upload(newPath, compressed, { contentType: 'image/jpeg', upsert: false, cacheControl: '3600' });
+        if (uploadError) throw uploadError;
+        const { error: pathError } = await supabase.from('patients').update({ photo_path: newPath }).eq('id', patientId);
+        if (pathError) { await supabase.storage.from('atheryon-patient-photos').remove([newPath]); throw pathError; }
+        if (oldPhotoPath) await supabase.storage.from('atheryon-patient-photos').remove([oldPhotoPath]);
+      } else if (removePhoto && oldPhotoPath) {
+        const { error: clearError } = await supabase.from('patients').update({ photo_path: null }).eq('id', patientId);
+        if (clearError) throw clearError;
+        await supabase.storage.from('atheryon-patient-photos').remove([oldPhotoPath]);
+      }
+      setShowForm(false); setEditing(null); setForm(blankForm()); setPhotoFile(null); setPhotoPreview(''); setRemovePhoto(false);
+      await loadData();
+    } catch (err) {
+      if (patientId && !editing) setEditing({ id: patientId, ...payload, photo_path: null });
+      setError(err?.message || 'Errore durante il salvataggio del paziente.');
+    } finally { setPhotoBusy(false); }
   }
-  function openEdit(p) { setEditing(p); setForm({ animal_name:p.animal_name || '', owner_surname:p.owner_surname || '', species:p.species || '', sex:p.sex || '', age:p.age || '', anamnesis:p.anamnesis || '' }); setShowForm(true); }
+  function openEdit(p) {
+    setEditing(p);
+    setForm({ animal_name:p.animal_name || '', owner_surname:p.owner_surname || '', species:p.species || '', sex:p.sex || '', age:p.age || '', anamnesis:p.anamnesis || '' });
+    setPhotoFile(null); setPhotoPreview(''); setRemovePhoto(false); setShowForm(true);
+  }
+  function openNewPatient() {
+    setEditing(null); setForm(blankForm()); setPhotoFile(null); setPhotoPreview(''); setRemovePhoto(false); setShowForm(true);
+  }
+  function choosePatientPhoto(file) {
+    setError(''); setPhotoFile(file || null); setRemovePhoto(false);
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    setPhotoPreview(file ? URL.createObjectURL(file) : '');
+  }
   async function addUpdate(patientId, kind='general') {
     const stateSetter = kind === 'nurse' ? setNurseText : setUpdateText;
     const text = ((kind === 'nurse' ? nurseText : updateText)[patientId] || '').trim(); if (!text) return;
@@ -214,7 +342,15 @@ function App() {
     const confirmText = `Eliminare DEFINITIVAMENTE ${p.animal_name}? Verranno cancellati anche gli aggiornamenti e le note infermieristiche associate. Questa operazione non si può annullare.`;
     if (!confirm(confirmText)) return;
     const { error } = await supabase.rpc('atheryon_delete_patient', { patient_uuid: p.id });
-    if (error) setError(error.message); else { setNotice(`${p.animal_name} eliminato definitivamente.`); await loadData(); }
+    if (error) setError(error.message);
+    else {
+      if (p.photo_path) {
+        const { error: photoDeleteError } = await supabase.storage.from('atheryon-patient-photos').remove([p.photo_path]);
+        if (photoDeleteError) setError(`Paziente eliminato, ma la foto non è stata rimossa dal deposito: ${photoDeleteError.message}`);
+        else setNotice(`${p.animal_name} e la sua foto sono stati eliminati.`);
+      } else setNotice(`${p.animal_name} eliminato definitivamente.`);
+      await loadData();
+    }
   }
   const previousDate = (() => { const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate()-1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; })();
   const handoverSource = (() => {
@@ -388,10 +524,10 @@ function App() {
           </article>)}
         </div>}
       </section>
-      <section className="toolbar"><div className="tabs"><button className={activeTab==='active'?'active':''} onClick={()=>setActiveTab('active')}>Ricoverati</button><button className={activeTab==='discharged'?'active':''} onClick={()=>setActiveTab('discharged')}>Storico dimessi</button></div><button className="primary add" onClick={()=>{setEditing(null);setForm(blankForm());setShowForm(true)}}><Plus size={18}/> Nuovo paziente</button></section>
+      <section className="toolbar"><div className="tabs"><button className={activeTab==='active'?'active':''} onClick={()=>setActiveTab('active')}>Ricoverati</button><button className={activeTab==='discharged'?'active':''} onClick={()=>setActiveTab('discharged')}>Storico dimessi</button></div><button className="primary add" onClick={openNewPatient}><Plus size={18}/> Nuovo paziente</button></section>
       <div className="search"><Search size={18}/><input placeholder="Cerca animale, proprietario o specie…" value={search} onChange={e=>setSearch(e.target.value)}/></div>
       {error && <div className="error-banner">{error}<button onClick={()=>setError('')}><X size={16}/></button></div>}{notice && <div className="notice-banner">{notice}<button onClick={()=>setNotice('')}><X size={16}/></button></div>}
-      {visible.length===0 ? <div className="empty"><PawPrint size={30}/><h3>Nessun paziente {activeTab==='active'?'ricoverato':'nello storico'}</h3><p>{activeTab==='active'?'Aggiungi il primo paziente per iniziare le consegne.':'Le dimissioni compariranno qui.'}</p></div> : <div className="patient-list">{visible.map(p=><article className="patient-card" key={p.id}><div className="patient-head"><div className="avatar"><PawPrint size={20}/></div><div className="patient-title"><h2>{p.animal_name}</h2><p>{[p.species,p.sex,p.age].filter(Boolean).join(' · ') || 'Dati non specificati'}</p><small>Proprietario: {p.owner_surname || '—'}</small></div><button className="text-btn" onClick={()=>openEdit(p)}>Modifica</button></div>{p.anamnesis && <div className="anamnesis"><strong>Anamnesi</strong><p>{p.anamnesis}</p></div>}
+      {visible.length===0 ? <div className="empty"><PawPrint size={30}/><h3>Nessun paziente {activeTab==='active'?'ricoverato':'nello storico'}</h3><p>{activeTab==='active'?'Aggiungi il primo paziente per iniziare le consegne.':'Le dimissioni compariranno qui.'}</p></div> : <div className="patient-list">{visible.map(p=><article className="patient-card" key={p.id}><div className="patient-head"><PatientAvatar photoPath={p.photo_path}/><div className="patient-title"><h2>{p.animal_name}</h2><p>{[p.species,p.sex,p.age].filter(Boolean).join(' · ') || 'Dati non specificati'}</p><small>Proprietario: {p.owner_surname || '—'}</small></div><button className="text-btn" onClick={()=>openEdit(p)}>Modifica</button></div>{p.anamnesis && <div className="anamnesis"><strong>Anamnesi</strong><p>{p.anamnesis}</p></div>}
         <div className="updates"><div className="notes-tabs"><button className={notesTab==='general'?'active':''} onClick={()=>setNotesTab('general')}><ClipboardList size={15}/> Aggiornamenti</button><button className={notesTab==='nurse'?'active':''} onClick={()=>setNotesTab('nurse')}><Stethoscope size={15}/> Infermieristici</button></div>
           {notesTab==='general' ? <><div className="updates-title"><ClipboardList size={17}/><strong>Aggiornamenti</strong><span>{date.split('-').reverse().join('/')} · {shift}</span></div>{patientUpdates(p.id).map(u=><div className="update-entry" key={u.id} style={{display:'flex',alignItems:'center',gap:8}}><div style={{flex:1,minWidth:0}}>{u.update_text && <span>{u.update_text}</span>}{u.audio_path && <AudioUpdatePlayer audioPath={u.audio_path}/>}<small>{new Date(u.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small></div><button type="button" className="icon-btn" title="Elimina aggiornamento" aria-label="Elimina aggiornamento" onClick={()=>deleteUpdate(u)} style={{color:'#a3483c',flexShrink:0}}><Trash2 size={16}/></button></div>)}<div className="update-input"><textarea placeholder="Scrivi un aggiornamento per questo turno…" value={updateText[p.id]||''} onChange={e=>setUpdateText(v=>({...v,[p.id]:e.target.value}))}/><button onClick={()=>addUpdate(p.id,'general')} disabled={!(updateText[p.id]||'').trim()}><Check size={17}/> Salva</button></div><div className="voice-update-controls" style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',marginTop:8}}><button style={{border:0,borderRadius:9,padding:'9px 12px',background:recordingPatientId===p.id?'#fae3e1':'#e4f0ed',color:recordingPatientId===p.id?'#a23c33':'#2d6c60',font:'700 12px DM Sans',display:'inline-flex',gap:6,alignItems:'center',cursor:'pointer'}} type="button" onClick={()=>recordingPatientId===p.id?stopVoiceUpdate():startVoiceUpdate(p.id)} disabled={audioBusy || (recordingPatientId!==null && recordingPatientId!==p.id)} className={recordingPatientId===p.id?'recording':''}>{recordingPatientId===p.id?<><Square size={15}/> Termina e salva audio</>:<><Mic size={16}/> Registra messaggio vocale</>}</button>{audioBusy && <small>Caricamento e salvataggio audio…</small>}{audioError && <small className="audio-error" style={{color:'#a3483c'}}>{audioError}<button style={{border:0,background:'transparent',color:'inherit'}} type="button" onClick={()=>setAudioError('')}>×</button></small>}</div></>
           : <><div className="updates-title"><Stethoscope size={17}/><strong>Note infermieristiche</strong><span>{date.split('-').reverse().join('/')} · {shift}</span></div>{patientNurseUpdates(p.id).map(u=><div className="nurse-entry" key={u.id} style={{display:'flex',alignItems:'center',gap:8}}><div style={{flex:1,minWidth:0}}><div>{u.note_text}</div><small>{u.author_label || 'Personale'} · {new Date(u.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small></div><button type="button" className="icon-btn" title="Elimina nota infermieristica" aria-label="Elimina nota infermieristica" onClick={()=>deleteNurseUpdate(u)} style={{color:'#a3483c',flexShrink:0}}><Trash2 size={16}/></button></div>)}<div className="update-input"><textarea placeholder="Annotazione infermieristica del turno…" value={nurseText[p.id]||''} onChange={e=>setNurseText(v=>({...v,[p.id]:e.target.value}))}/><button onClick={()=>addUpdate(p.id,'nurse')} disabled={!(nurseText[p.id]||'').trim()}><Check size={17}/> Salva</button></div></>}
@@ -402,15 +538,23 @@ function App() {
     </main>
       {showForm && <div className="modal-backdrop" onClick={(e)=>{if(e.target===e.currentTarget){setShowForm(false);setEditing(null);setForm(blankForm());}}}>
         <section className="modal" role="dialog" aria-modal="true" aria-labelledby="patient-modal-title">
-          <div className="modal-head"><h2 id="patient-modal-title">{editing ? 'Modifica paziente' : 'Nuovo paziente'}</h2><button type="button" className="icon-btn" aria-label="Chiudi" onClick={()=>{setShowForm(false);setEditing(null);setForm(blankForm());}}><X size={19}/></button></div>
+          <div className="modal-head"><h2 id="patient-modal-title">{editing ? 'Modifica paziente' : 'Nuovo paziente'}</h2><button type="button" className="icon-btn" aria-label="Chiudi" onClick={()=>{setShowForm(false);setEditing(null);setForm(blankForm());setPhotoFile(null);setPhotoPreview('');setRemovePhoto(false);}}><X size={19}/></button></div>
           <form onSubmit={savePatient}>
+            <div className="patient-photo-picker">
+              <div className="patient-photo-preview">{photoPreview ? <img src={photoPreview} alt="Anteprima foto paziente"/> : editing?.photo_path && !removePhoto ? <PatientAvatar photoPath={editing.photo_path}/> : <PawPrint size={28}/>}</div>
+              <div className="patient-photo-controls">
+                <label className="photo-select-label"><ImagePlus size={16}/> {photoFile ? 'Cambia foto selezionata' : editing?.photo_path && !removePhoto ? 'Sostituisci foto' : 'Aggiungi foto'}<input type="file" accept="image/*" onChange={e=>{choosePatientPhoto(e.target.files?.[0] || null);e.target.value="";}}/></label>
+                {(photoFile || (editing?.photo_path && !removePhoto)) && <button type="button" className="photo-remove-btn" onClick={()=>{choosePatientPhoto(null);setRemovePhoto(true);}}>Rimuovi foto</button>}
+                <small>Una sola foto · puoi scattarla o sceglierla dalla galleria. Verrà ottimizzata automaticamente.</small>
+              </div>
+            </div>
             <label>Nome animale<input autoFocus required value={form.animal_name} onChange={e=>setForm(v=>({...v,animal_name:e.target.value}))} placeholder="Nome del paziente"/></label>
             <label>Proprietario<input value={form.owner_surname} onChange={e=>setForm(v=>({...v,owner_surname:e.target.value}))} placeholder="Nome / cognome proprietario"/></label>
             <div className="two-col"><label>Specie<input value={form.species} onChange={e=>setForm(v=>({...v,species:e.target.value}))} placeholder="Es. cane, gatto"/></label><label>Sesso<input value={form.sex} onChange={e=>setForm(v=>({...v,sex:e.target.value}))} placeholder="M / F"/></label></div>
             <label>Età<input value={form.age} onChange={e=>setForm(v=>({...v,age:e.target.value}))} placeholder="Età"/></label>
             <label>Anamnesi / motivo ricovero<textarea value={form.anamnesis} onChange={e=>setForm(v=>({...v,anamnesis:e.target.value}))} placeholder="Note cliniche iniziali…"/></label>
             {error && <p className="error">{error}</p>}
-            <div className="modal-actions"><button type="button" className="secondary" onClick={()=>{setShowForm(false);setEditing(null);setForm(blankForm());}}>Annulla</button><button type="submit" className="primary">{editing?'Salva modifiche':'Aggiungi paziente'}</button></div>
+            <div className="modal-actions"><button type="button" className="secondary" onClick={()=>{setShowForm(false);setEditing(null);setForm(blankForm());setPhotoFile(null);setPhotoPreview('');setRemovePhoto(false);}}>Annulla</button><button type="submit" className="primary" disabled={photoBusy}>{photoBusy?'Salvataggio…':editing?'Salva modifiche':'Aggiungi paziente'}</button></div>
           </form>
         </section>
       </div>}

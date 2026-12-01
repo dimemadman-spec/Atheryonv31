@@ -36,19 +36,48 @@ function PatientAvatar({ photoPath, className = '' }) {
 async function compressPatientPhoto(file) {
   if (!file || !file.type.startsWith('image/')) throw new Error('Seleziona un file immagine valido.');
   if (file.size > 12 * 1024 * 1024) throw new Error('La foto originale è troppo grande (massimo 12 MB).');
-  const bitmap = await createImageBitmap(file);
-  const maxSide = 1280;
-  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Impossibile elaborare la fotografia su questo dispositivo.');
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close?.();
-  const blob = await new Promise((resolve, reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error('Compressione della foto non riuscita.')), 'image/jpeg', 0.84));
-  if (blob.size > 3 * 1024 * 1024) throw new Error('La foto compressa supera il limite consentito (3 MB).');
-  return blob;
+
+  // Usa il decoder nativo quando disponibile; in caso di errore prova il decoder immagini del browser.
+  let source = null;
+  let bitmap = null;
+  let objectUrl = '';
+  try {
+    if (typeof createImageBitmap === 'function') {
+      try {
+        bitmap = await createImageBitmap(file);
+        source = bitmap;
+      } catch (_) {
+        source = null;
+      }
+    }
+    if (!source) {
+      objectUrl = URL.createObjectURL(file);
+      source = await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error('Formato immagine non supportato. Prova a scegliere una foto JPG o PNG dalla galleria.'));
+        image.src = objectUrl;
+      });
+    }
+
+    const width = source.width || source.naturalWidth;
+    const height = source.height || source.naturalHeight;
+    if (!width || !height) throw new Error('Impossibile leggere le dimensioni della fotografia.');
+    const maxSide = 1280;
+    const scale = Math.min(1, maxSide / Math.max(width, height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Impossibile elaborare la fotografia su questo dispositivo.');
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((resolve, reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error('Compressione della foto non riuscita.')), 'image/jpeg', 0.84));
+    if (blob.size > 3 * 1024 * 1024) throw new Error('La foto compressa supera il limite consentito (3 MB).');
+    return blob;
+  } finally {
+    bitmap?.close?.();
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+  }
 }
 
 function AudioUpdatePlayer({ audioPath }) {

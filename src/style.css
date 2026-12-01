@@ -395,3 +395,85 @@ html,body{background:#ead5ca;color:#382630}
   .app-shell{background:linear-gradient(180deg,#e8cfc2 0%,#efdbd0 45%,#e7d5df 100%)}
   .staff-schedule{background:linear-gradient(145deg,#f2dfd5,#ecd4ca 65%,#e7d5df)}
 }
+
+
+/* Tema natalizio Atheryon: verde abete, rosso cranberry e dettagli oro */
+:root{
+  --holiday-green:#285b46;
+  --holiday-red:#a63f4b;
+  --holiday-gold:#c49a4b;
+  --holiday-ink:#293b32;
+}
+html,body{background:#e8eee5;color:var(--holiday-ink)}
+.app-shell{background:linear-gradient(180deg,#e4ecdf 0%,#edf0e6 42%,#e8eee7 100%);color:var(--holiday-ink)}
+.topbar{background:linear-gradient(105deg,#244b3b 0%,#32664b 48%,#8d3947 100%);box-shadow:0 3px 16px #244b3b30}
+.brand svg{color:#e8c879}
+.welcome h1,.calendar-home-head h1,.day-board-head h1,.schedule-head h1{color:#294c3b}
+.eyebrow,.welcome .eyebrow,.calendar-home-head .eyebrow{color:#9b4650}
+.muted,.footer{color:#68776c}
+.live{background:#f4e8d4;color:#795b27}
+.live span{background:#b88b39}
+.primary,.copy-handover{background:linear-gradient(110deg,#285b46 0%,#347454 58%,#a63f4b 100%);color:#fff;box-shadow:0 3px 9px #285b4628}
+.primary:hover{background:linear-gradient(110deg,#204936,#2b6548,#913541)}
+.main-view-tabs{background:linear-gradient(110deg,#dce8d9,#e9eadb 55%,#f0dfdc);border:1px solid #cbd9c8}
+.main-view-tabs button{color:#536b5a}
+.main-view-tabs button.active{background:#f7f4e9;color:#285b46;box-shadow:0 2px 8px #315b3c20}
+.shift-tabs{background:#dce7dc}
+.shift-tabs button{color:#5d7162}
+.shift-tabs button.selected{background:#f7f3e7;color:#285b46;box-shadow:0 2px 7px #315b3c20}
+.patient-card{color:#293b32;border-color:#cbd9c8;box-shadow:0 4px 14px #294b3712}
+.patient-card:nth-child(4n+1){background:linear-gradient(125deg,#f3f5e9,#e2ecdf);border-left:4px solid #397354}
+.patient-card:nth-child(4n+2){background:linear-gradient(125deg,#f8f0df,#efe4c8);border-left:4px solid #c49a4b}
+.patient-card:nth-child(4n+3){background:linear-gradient(125deg,#f7e9e6,#efd9d8);border-left:4px solid #a63f4b}
+.patient-card:nth-child(4n){background:linear-gradient(125deg,#edf0e6,#e2e9e1);border-left:4px solid #587b62}
+.patient-title h2{color:#294c3b}
+.patient-title p,.patient-title small{color:#68776c}
+.patient-card:nth-child(4n+1) .avatar{background:#d5e5d4;color:#285b46}
+.patient-card:nth-child(4n+2) .avatar{background:#eee1bd;color:#806126}
+.patient-card:nth-child(4n+3) .avatar{background:#efd2d0;color:#963c48}
+.patient-card:nth-child(4n) .avatar{background:#dce8dc;color:#41664d}
+.anamnesis{background:#e4ecdf;border-left:4px solid #397354;color:#344b3b}
+.anamnesis strong{color:#285b46}
+.updates{border-top-color:#cbd9c8}
+.updates-title{color:#8f414a}
+.update-entry:nth-child(odd){background:#f2e4df;border-left:3px solid #a63f4b;color:#49383a}
+.update-entry:nth-child(even){background:#e1ebdf;border-left:3px solid #397354;color:#344b3b}
+.update-entry small{color:#68776c}
+.update-input button{background:#e8ddd0;color:#785b2b}
+.nurse-entry{background:#e1ebdf;border-left-color:#397354;color:#344b3b}
+.notes-tabs button{background:#edf1e7;border-color:#cbd9c8;color:#536b5a}
+.notes-tabs button.active{background:#dce8d9;border-color:#a9c2a8;color:#285b46}
+.calendar-scroll{background:#f3f3e9;border-color:#cbd9c8}
+.calendar-month{background:linear-gradient(90deg,#dce8d9,#f0e5cf);color:#285b46}
+.calendar-day{background:#f8f7ef;color:#344b3b}
+.calendar-day:hover{background:#e5eee1;border-color:#a9c2a8}
+.calendar-day.today{background:#f1e4c8;border-color:#c49a4b}
+.calendar-day.chosen:not(.today){background:#f0dedd;border-color:#c98286}
+.calendar-number{color:#294c3b}
+.calendar-weekday,.calendar-year{color:#68776c}
+.today-jump,.date-search-btn{background:#e6ecdf;border-color:#c6d6c3;color:#285b46}
+.staff-schedule{background:linear-gradient(145deg,#f3f4e9,#e5eddf 58%,#f0e4df);border-color:#cbd9c8;box-shadow:0 4px 14px #294b3712}
+.schedule-row{background:#e5eddf;border-color:#cbd9c8}
+.schedule-row label{color:#3f5b48}
+.schedule-save{background:#d8e6d5;color:#285b46}
+.schedule-month-day{background:#f5f4e9;border-color:#cbd9c8;color:#344b3b}
+.schedule-month-day.is-today{background:#f1e4c8;border-color:#c49a4b}
+.schedule-shift-label{color:#293b32!important}
+.handover-summary{background:linear-gradient(125deg,#f1f3e8,#e4eddf 60%,#f1e5df);border-color:#cbd9c8}
+.handover-patient{background:#f4f3e9;border-color:#d4ddcc;color:#344b3b}
+.handover-note{background:#f0e2dc;border-left-color:#a63f4b;color:#49383a}
+.handover-note.nurse{background:#e1ebdf;border-left-color:#397354}
+.modal{background:#f5f3e9;border-top:5px solid #a63f4b;color:#293b32}
+.modal label,.login-card label{color:#3f5b48}
+.modal input,.modal textarea,.login-card input,.search,.date-field{background:#fbfaf3;color:#293b32;border-color:#cbd9c8}
+.empty{background:linear-gradient(135deg,#f3f4e9,#e5ede2);border-color:#cbd9c8;color:#68776c}
+.empty h3{color:#285b46}
+.login-wrap{background:radial-gradient(circle at 15% 15%,#c49a4b 0%,transparent 27%),radial-gradient(circle at 88% 78%,#a63f4b 0%,transparent 30%),linear-gradient(135deg,#244b3b,#32664b 55%,#8d3947)}
+.login-card{background:linear-gradient(145deg,#faf8ee,#e9eee2);color:#293b32}
+.login-card .brand{color:#285b46}
+.tagline{color:#68776c}
+@media(max-width:600px){
+  .app-shell{background:linear-gradient(180deg,#e4ecdf 0%,#edf0e6 45%,#e8eee7 100%)}
+  .patient-card{box-shadow:0 3px 11px #294b3712}
+  .staff-schedule{background:linear-gradient(145deg,#f3f4e9,#e5eddf 65%,#f0e4df)}
+}

@@ -507,3 +507,17 @@ html,body{background:#e8eee5;color:var(--holiday-ink)}
     transform-origin:left center;
   }
 }
+
+
+/* Foto profilo paziente */
+.patient-avatar-photo{width:100%;height:100%;display:block;object-fit:cover;border-radius:inherit}
+.patient-photo-picker{display:flex;align-items:center;gap:14px;padding:12px;margin:4px 0 14px;border:1px solid #cbd9c8;border-radius:14px;background:#edf1e7}
+.patient-photo-preview{width:76px;height:76px;flex:0 0 76px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:50%;background:#dce8dc;color:#285b46}
+.patient-photo-preview img{width:100%;height:100%;object-fit:cover}
+.patient-photo-preview .avatar{width:100%;height:100%;border-radius:50%}
+.patient-photo-controls{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+.photo-select-label{display:inline-flex!important;align-items:center;gap:7px;padding:8px 11px;border-radius:9px;background:#285b46;color:#fff!important;font-size:13px;font-weight:700;cursor:pointer}
+.photo-select-label input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.photo-remove-btn{border:0;background:transparent;color:#a63f4b;font-size:12px;font-weight:700;padding:2px 0;cursor:pointer}
+.patient-photo-controls small{color:#68776c;font-size:11px;line-height:1.35}
+@media(max-width:600px){.patient-photo-picker{gap:10px;padding:10px}.patient-photo-preview{width:66px;height:66px;flex-basis:66px}.photo-select-label{font-size:12px;padding:8px}}

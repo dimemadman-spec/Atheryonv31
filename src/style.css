@@ -60,6 +60,7 @@
 .role-diagnostics{color:#a85a08!important;background:#fff1df}
 .role-surgery{color:#8b2635!important;background:#f9e9eb}
 
+
 /* Turni: calendario mensile progettato prima di tutto per smartphone */
 .schedule-month-nav{display:grid;grid-template-columns:40px 1fr 40px;gap:7px;align-items:center;margin:14px 0 12px}
 .schedule-month-nav h2{grid-column:2;grid-row:1;text-align:center;margin:0;font:800 17px Manrope,sans-serif;text-transform:capitalize}
@@ -108,7 +109,7 @@
 .schedule-day-number{font-size:14px;line-height:1.2}
 .schedule-day-shifts{gap:6px}
 .schedule-day-shift{display:block;min-width:0;border-top:1px solid #e8edef;padding-top:4px}
-.schedule-shift-label{display:block;font-size:9px;line-height:1.2;font-weight:900;color:#111!important;margin-bottom:3px}
+.schedule-shift-label{display:block;font-size:9px;line-height:1.2;font-weight:900;color:#667780;margin-bottom:3px}
 .schedule-day-names{display:grid;gap:3px;min-width:0}
 .schedule-person{display:block;min-width:0;max-width:100%;font-size:10px;line-height:1.25;font-weight:700;overflow-wrap:anywhere;word-break:normal;white-space:normal;border-radius:4px;padding:2px 3px}
 .schedule-person b{font-weight:800}
@@ -163,5 +164,393 @@
   .schedule-person{font-size:8.5px}
 }
 
-/* Etichette Mattina, Pomeriggio e Notte in nero */
+
+/* Celle del calendario ancora più larghe su smartphone: lieve scorrimento laterale */
+@media(max-width:600px){
+  .staff-schedule{padding-left:2px;padding-right:2px;overflow-x:auto}
+  .schedule-month-grid{width:calc(100% + 40px);min-width:calc(100% + 40px);margin-left:-20px;gap:2px}
+  .schedule-month-day{padding-left:5px;padding-right:5px}
+}
+
+
+/* Ritocco cromatico leggero Atheryon - solo branch test */
+:root{
+  --atheryon-teal:#287d78;
+  --atheryon-blue:#477eae;
+  --atheryon-coral:#d98269;
+  --atheryon-lilac:#8874b8;
+  --atheryon-sun:#d5a545;
+}
+.topbar{background:linear-gradient(105deg,#173b4a 0%,#245e65 58%,#397f79 100%)}
+.brand svg{color:#b6e4d8}
+.welcome .eyebrow,.calendar-home-head .eyebrow{color:#39877d}
+.primary{background:linear-gradient(120deg,#287d78,#397f9a)}
+.primary:hover{background:linear-gradient(120deg,#216c68,#306f88)}
+.main-view-tabs{background:linear-gradient(110deg,#e6f0ee,#e9edf7)}
+.main-view-tabs button.active{background:#fff;color:#28736f;box-shadow:0 2px 7px #315c5c18}
+.shift-tabs{background:#e8eff3}
+.shift-tabs button.selected{color:#276b72;box-shadow:0 2px 6px #315c5c18}
+.patient-card{border-color:#e2e9ed;box-shadow:0 4px 14px #294b5a0b}
+.patient-card:nth-child(4n+1) .avatar{background:#e3f2ed;color:#287b68}
+.patient-card:nth-child(4n+2) .avatar{background:#e6eef9;color:#4778ad}
+.patient-card:nth-child(4n+3) .avatar{background:#f8ece7;color:#bd705b}
+.patient-card:nth-child(4n) .avatar{background:#eeeafa;color:#806bb0}
+.anamnesis{background:#f0f6f7;border-left:3px solid #8bb9b2}
+.updates-title{color:#347c76}
+.update-entry:nth-child(odd){background:#eff6f7}
+.update-entry:nth-child(even){background:#f4f1fa}
+.update-input button{background:#e2f1ed;color:#28756b}
+.calendar-scroll{border-color:#dce8e9;background:linear-gradient(180deg,#fff,#fbfdfd)}
+.calendar-month{background:#e8f2f1;color:#326d69}
+.calendar-day.today{background:#e8f4f0;border-color:#b9d9cf}
+.calendar-day.chosen:not(.today){background:#f0f4fb;border-color:#b8c9e2}
+.today-jump,.date-search-btn{border-color:#d3e6e2;background:#f2f8f6;color:#28736b}
+.staff-schedule{background:linear-gradient(155deg,#fff 0%,#fbfdfd 100%);border-color:#dce8e8}
+.schedule-row{background:#f0f6f7;border-color:#dce9e9}
+.schedule-save{background:#dff0eb;color:#236e62}
+.handover-summary{background:linear-gradient(135deg,#fff 0%,#f4f8fb 100%);border-color:#dce7ed}
+.handover-patient{background:#f5f8fb}
+.handover-note{background:#edf4fb;border-left-color:#6b91c1}
+.handover-note.nurse{background:#eaf6f1;border-left-color:#60a88f}
+.modal{border-top:4px solid #5b9a91}
+.login-wrap{background:radial-gradient(circle at 15% 15%,#477e85 0%,transparent 36%),linear-gradient(145deg,#173b4a,#245e65 65%,#397f79)}
+
+
+/* Atheryon test: palette più vivace e riconoscibile */
+.topbar{background:linear-gradient(105deg,#123f59 0%,#176f78 42%,#328f82 72%,#65a879 100%)}
+.welcome h1,.calendar-home-head h1,.day-board-head h1{color:#174c60}
+.welcome .eyebrow,.calendar-home-head .eyebrow{color:#16877d}
+.live{background:#d9f3e8;color:#176d56}
+.live span{background:#20b879}
+.primary{background:linear-gradient(115deg,#087f8c,#286fbd 55%,#7356b5);box-shadow:0 3px 9px #286fbd30}
+.primary:hover{background:linear-gradient(115deg,#086d79,#225fa5 55%,#6448a4)}
+.main-view-tabs{background:linear-gradient(110deg,#d9f0e9,#dceafa 55%,#eee5fa);border:1px solid #d2e4e9}
+.main-view-tabs button.active{background:linear-gradient(120deg,#fff,#edf8f7);color:#087b78;box-shadow:0 2px 8px #2b78802b}
+.shift-tabs{background:linear-gradient(100deg,#dcefeb,#e3eafa,#f0e8f7)}
+.shift-tabs button.selected{background:linear-gradient(120deg,#fff,#edf7fa);color:#126d83;box-shadow:0 2px 8px #2b788022}
+.patient-card{border:1px solid #d8e8ed;box-shadow:0 5px 16px #24627a12}
+.patient-card:nth-child(4n+1){background:linear-gradient(120deg,#fff 0%,#f0faf6 100%);border-left:4px solid #42a889}
+.patient-card:nth-child(4n+2){background:linear-gradient(120deg,#fff 0%,#f1f6ff 100%);border-left:4px solid #5791d1}
+.patient-card:nth-child(4n+3){background:linear-gradient(120deg,#fff 0%,#fff5ef 100%);border-left:4px solid #e38b68}
+.patient-card:nth-child(4n){background:linear-gradient(120deg,#fff 0%,#f7f1ff 100%);border-left:4px solid #9a7bd0}
+.patient-card:nth-child(4n+1) .avatar{background:#ccefe2;color:#14785d}
+.patient-card:nth-child(4n+2) .avatar{background:#d7e8ff;color:#2868ae}
+.patient-card:nth-child(4n+3) .avatar{background:#ffe0d2;color:#b95736}
+.patient-card:nth-child(4n) .avatar{background:#e8dcff;color:#704eae}
+.anamnesis{background:linear-gradient(110deg,#eaf7f4,#edf5fc);border-left:4px solid #45a99a}
+.updates{border-top-color:#d8e9eb}
+.updates-title{color:#087d79}
+.update-entry:nth-child(odd){background:#e7f5f2;border-left:3px solid #48a994}
+.update-entry:nth-child(even){background:#f0edfb;border-left:3px solid #9279c8}
+.nurse-entry{background:#e5f5ee;border-left-color:#29a17e}
+.notes-tabs button.active{background:#dff3ee;border-color:#a9d8cb;color:#08765f}
+.calendar-month{background:linear-gradient(90deg,#dff3ee,#e5effb);color:#176b70}
+.calendar-day.today{background:#dff4e9;border-color:#6dbd9d}
+.calendar-day.chosen:not(.today){background:#e8efff;border-color:#83a8df}
+.calendar-day:hover{background:#edf8fb;border-color:#9bcbd2}
+.today-jump,.date-search-btn{background:linear-gradient(110deg,#e2f5ef,#e8f0ff);border-color:#b9dcd8;color:#126d75}
+.staff-schedule{background:linear-gradient(145deg,#fff 0%,#f0faf7 48%,#f2f5ff 100%);border:1px solid #cfe4e4}
+.schedule-row{background:linear-gradient(100deg,#e8f5f2,#edf3fc);border-color:#d1e4e8}
+.schedule-save{background:#ccefe3;color:#126d60}
+.handover-summary{background:linear-gradient(125deg,#f0faf6,#eff4ff 60%,#f7efff);border-color:#d5e4ef}
+.handover-patient{background:linear-gradient(110deg,#fff,#f0f6ff);border-color:#d7e4f2}
+.handover-note{background:#e6f0ff;border-left-color:#548bd0}
+.handover-note.nurse{background:#ddf4e9;border-left-color:#37a27c}
+.copy-handover{background:linear-gradient(110deg,#087f8c,#356fbd)}
+.modal{border-top:5px solid #15968a;box-shadow:0 20px 70px #123c4b50}
+.login-wrap{background:radial-gradient(circle at 12% 18%,#e0a75c 0%,transparent 25%),radial-gradient(circle at 88% 78%,#7d69bd 0%,transparent 30%),linear-gradient(135deg,#123f59,#176f78 55%,#328f82)}
+.empty{background:linear-gradient(135deg,#fff,#eff8fb);border-color:#b9d9dc}
+.empty svg{color:#36a18d}
+
+
+/* Atheryon test: tema tramonto caldo, superfici chiare e testo ad alto contrasto */
+:root{
+  --sunset-ink:#49313b;
+  --sunset-plum:#70445f;
+  --sunset-coral:#d96f61;
+  --sunset-orange:#e99a58;
+  --sunset-gold:#e9bd70;
+  --sunset-rose:#f2b0a2;
+  --sunset-bg:#fbf0e8;
+}
+html,body{background:#fbf0e8;color:var(--sunset-ink)}
+.app-shell{background:linear-gradient(180deg,#f8e6dc 0%,#fbf0e8 34%,#f7ece8 68%,#f1e9f1 100%);color:var(--sunset-ink)}
+.content{background:transparent}
+.topbar{background:linear-gradient(105deg,#68445f 0%,#a65362 38%,#d96f61 68%,#e99a58 100%);box-shadow:0 3px 16px #70445f24}
+.brand svg{color:#ffe0ad}
+.welcome h1,.calendar-home-head h1,.day-board-head h1,.schedule-head h1{color:#59394a}
+.eyebrow,.welcome .eyebrow,.calendar-home-head .eyebrow{color:#a65362}
+.muted{color:#786875}
+.live{background:#fce4d8;color:#8a4c4a}
+.live span{background:#d96f61}
+.primary,.copy-handover{background:linear-gradient(110deg,#a65362 0%,#d96f61 52%,#e99a58 100%);color:#fff;box-shadow:0 3px 9px #a6536228}
+.primary:hover{background:linear-gradient(110deg,#8f4658,#c85f59,#d8894d)}
+.main-view-tabs{background:linear-gradient(110deg,#f3dcd4,#f6e5d7 55%,#eee0eb);border:1px solid #ead0ca}
+.main-view-tabs button{color:#765d68}
+.main-view-tabs button.active{background:#fff5ee;color:#934d57;box-shadow:0 2px 8px #8f53601c}
+.shift-tabs{background:#f0dfdc}
+.shift-tabs button{color:#806b70}
+.shift-tabs button.selected{background:#fff5ee;color:#9b4f55;box-shadow:0 2px 7px #8f536018}
+.patient-list{gap:15px}
+.patient-card{color:#49313b;border-color:#ead6d0;box-shadow:0 4px 14px #754b5410}
+.patient-card:nth-child(4n+1){background:linear-gradient(125deg,#fff5ed,#fce8df);border-left:4px solid #d96f61}
+.patient-card:nth-child(4n+2){background:linear-gradient(125deg,#fff6e9,#f9ead8);border-left:4px solid #e99a58}
+.patient-card:nth-child(4n+3){background:linear-gradient(125deg,#fff2ef,#f8e2e4);border-left:4px solid #c96b76}
+.patient-card:nth-child(4n){background:linear-gradient(125deg,#fff4ed,#f1e5ef);border-left:4px solid #95617d}
+.patient-title h2{color:#523746}
+.patient-title p,.patient-title small{color:#796873}
+.patient-card:nth-child(4n+1) .avatar{background:#f6d5ca;color:#9e4f50}
+.patient-card:nth-child(4n+2) .avatar{background:#f8dfb9;color:#95602e}
+.patient-card:nth-child(4n+3) .avatar{background:#f4d2d7;color:#9b4d60}
+.patient-card:nth-child(4n) .avatar{background:#e9d8e8;color:#79516f}
+.anamnesis{background:#f8e9e2;border-left:4px solid #d98a73;color:#594550}
+.anamnesis strong{color:#633f4d}
+.updates{border-top-color:#ead5d0}
+.updates-title{color:#99535b}
+.update-entry:nth-child(odd){background:#fbe8df;border-left:3px solid #d97967;color:#543d47}
+.update-entry:nth-child(even){background:#f3e8ee;border-left:3px solid #a56c83;color:#543d47}
+.update-entry small{color:#816d76}
+.update-input button{background:#f5dcd2;color:#8e4b50}
+.nurse-entry{background:#f8e7df;border-left-color:#d98970;color:#543d47}
+.notes-tabs button{background:#fff4ed;border-color:#ecd8d0;color:#795f69}
+.notes-tabs button.active{background:#f5ddd5;border-color:#e5b9aa;color:#8e4b50}
+.calendar-scroll{background:#fff7f1;border-color:#ead7d0}
+.calendar-month{background:linear-gradient(90deg,#f5ddd3,#f7e8d8);color:#784957}
+.calendar-day{background:#fff9f5;color:#543d47}
+.calendar-day:hover{background:#fce9df;border-color:#e7b9a7}
+.calendar-day.today{background:#f8dfd3;border-color:#d98a73}
+.calendar-day.chosen:not(.today){background:#f2e4ed;border-color:#bd91a7}
+.calendar-number{color:#59394a}
+.calendar-weekday,.calendar-year{color:#806d76}
+.today-jump,.date-search-btn{background:#f8e5dc;border-color:#e8c7bb;color:#8c4d55}
+.staff-schedule{background:linear-gradient(145deg,#fff7f1,#f9eae4 58%,#f4e9ef);border-color:#e8d0c8;box-shadow:0 4px 14px #754b5410}
+.schedule-row{background:#f8e9e2;border-color:#ead3cb}
+.schedule-row label{color:#654a55}
+.schedule-save{background:#f2d8ce;color:#8d4a50}
+.schedule-month-day{background:#fff8f3;border-color:#ead7d0;color:#543d47}
+.schedule-month-day.is-today{background:#f8e1d6;border-color:#d98a73}
+.schedule-shift-label{color:#49313b!important}
+.handover-summary{background:linear-gradient(125deg,#fff5ed,#f7e7e5 60%,#f2e7ef);border-color:#ead4cf}
+.handover-patient{background:#fff5ef;border-color:#ecd8d1;color:#543d47}
+.handover-note{background:#f8e5dc;border-left-color:#d98269;color:#543d47}
+.handover-note.nurse{background:#f4e8e8;border-left-color:#ad7184}
+.copy-handover{background:linear-gradient(110deg,#a65362,#d96f61,#e99a58)}
+.modal{background:#fff7f1;border-top:5px solid #d96f61;color:#49313b}
+.modal label,.login-card label{color:#654a55}
+.modal input,.modal textarea,.login-card input,.search,.date-field{background:#fffaf6;color:#49313b;border-color:#e8d5cd}
+.empty{background:linear-gradient(135deg,#fff7f1,#f7e9e8);border-color:#e5c9c0;color:#806873}
+.empty h3{color:#654354}
+.login-wrap{background:radial-gradient(circle at 15% 15%,#f0bd83 0%,transparent 28%),radial-gradient(circle at 88% 78%,#c47b89 0%,transparent 30%),linear-gradient(135deg,#68445f,#a65362 52%,#e99a58)}
+.login-card{background:linear-gradient(145deg,#fffaf5,#f9eae4);color:#49313b}
+.login-card .brand{color:#68445f}
+.tagline{color:#806d76}
+.footer{color:#806d76}
+@media(max-width:600px){
+  .app-shell{background:linear-gradient(180deg,#f8e6dc 0%,#fbf0e8 45%,#f3e8ed 100%)}
+  .patient-card{box-shadow:0 3px 11px #754b5410}
+  .staff-schedule{background:linear-gradient(145deg,#fff7f1,#f8e9e3 65%,#f3e9ee)}
+}
+
+
+/* Tema tramonto: versione leggermente più scura, mantenendo testi ben leggibili */
+:root{
+  --sunset-bg:#ead5ca;
+  --sunset-ink:#382630;
+}
+html,body{background:#ead5ca;color:#382630}
+.app-shell{background:linear-gradient(180deg,#e8cfc2 0%,#efdbd0 38%,#ead6d3 72%,#e5d7e3 100%);color:#382630}
+.main-view-tabs{background:linear-gradient(110deg,#e8c9bf,#eed4c2 55%,#e3cfdf);border-color:#d9b8ae}
+.main-view-tabs button{color:#634b57}
+.main-view-tabs button.active{background:#f5e5db;color:#783e49}
+.shift-tabs{background:#e2c9c5}
+.shift-tabs button{color:#674f56}
+.shift-tabs button.selected{background:#f5e4d9;color:#793e45}
+.patient-card:nth-child(4n+1){background:linear-gradient(125deg,#f4dfd4,#edcfc4)}
+.patient-card:nth-child(4n+2){background:linear-gradient(125deg,#f4e1c9,#e9d1b4)}
+.patient-card:nth-child(4n+3){background:linear-gradient(125deg,#f1d8d6,#e8c6ce)}
+.patient-card:nth-child(4n){background:linear-gradient(125deg,#f0dcd7,#e2cddd)}
+.anamnesis{background:#eed7cd;color:#49343e}
+.update-entry:nth-child(odd){background:#efd3c8;color:#49343e}
+.update-entry:nth-child(even){background:#e8d5df;color:#49343e}
+.nurse-entry{background:#ead4ca;color:#49343e}
+.notes-tabs button{background:#f0ddd3;border-color:#ddc1b6}
+.notes-tabs button.active{background:#e8c8bd;border-color:#d5a99c}
+.calendar-scroll{background:#f1dfd5;border-color:#d9bdb2}
+.calendar-day{background:#f5e6de;color:#49343e}
+.calendar-day.today{background:#edcbbd;border-color:#c77c6d}
+.calendar-day.chosen:not(.today){background:#e6d1df;border-color:#a97891}
+.staff-schedule{background:linear-gradient(145deg,#f2dfd5,#ecd4ca 58%,#e7d5df);border-color:#d8bdb4}
+.schedule-row{background:#ecd6cc;border-color:#d9bdb4}
+.schedule-month-day{background:#f3e1d7;border-color:#d9bdb4;color:#49343e}
+.schedule-month-day.is-today{background:#edcbbd;border-color:#c77c6d}
+.handover-summary{background:linear-gradient(125deg,#f2dfd5,#ead3d1 60%,#e6d4df);border-color:#d9bdb4}
+.handover-patient{background:#f1ddd3;border-color:#dcc2b8;color:#49343e}
+.handover-note{background:#ebd1c5;color:#49343e}
+.handover-note.nurse{background:#e8d4d7}
+.modal{background:#f3e2d9;color:#382630}
+.modal input,.modal textarea,.login-card input,.search,.date-field{background:#f8eee8;color:#382630;border-color:#d9bdb4}
+.login-card{background:linear-gradient(145deg,#f7e9df,#edd5ca);color:#382630}
+.empty{background:linear-gradient(135deg,#f1dfd6,#ead5d6);color:#6e5660;border-color:#d7b8ae}
+@media(max-width:600px){
+  .app-shell{background:linear-gradient(180deg,#e8cfc2 0%,#efdbd0 45%,#e7d5df 100%)}
+  .staff-schedule{background:linear-gradient(145deg,#f2dfd5,#ecd4ca 65%,#e7d5df)}
+}
+
+
+/* Tema natalizio Atheryon: verde abete, rosso cranberry e dettagli oro */
+:root{
+  --holiday-green:#285b46;
+  --holiday-red:#a63f4b;
+  --holiday-gold:#c49a4b;
+  --holiday-ink:#293b32;
+}
+html,body{background:#e8eee5;color:var(--holiday-ink)}
+.app-shell{background:linear-gradient(180deg,#e4ecdf 0%,#edf0e6 42%,#e8eee7 100%);color:var(--holiday-ink)}
+.topbar{background:linear-gradient(105deg,#244b3b 0%,#32664b 48%,#8d3947 100%);box-shadow:0 3px 16px #244b3b30}
+.brand svg{color:#e8c879}
+.welcome h1,.calendar-home-head h1,.day-board-head h1,.schedule-head h1{color:#294c3b}
+.eyebrow,.welcome .eyebrow,.calendar-home-head .eyebrow{color:#9b4650}
+.muted,.footer{color:#68776c}
+.live{background:#f4e8d4;color:#795b27}
+.live span{background:#b88b39}
+.primary,.copy-handover{background:linear-gradient(110deg,#285b46 0%,#347454 58%,#a63f4b 100%);color:#fff;box-shadow:0 3px 9px #285b4628}
+.primary:hover{background:linear-gradient(110deg,#204936,#2b6548,#913541)}
+.main-view-tabs{background:linear-gradient(110deg,#dce8d9,#e9eadb 55%,#f0dfdc);border:1px solid #cbd9c8}
+.main-view-tabs button{color:#536b5a}
+.main-view-tabs button.active{background:#f7f4e9;color:#285b46;box-shadow:0 2px 8px #315b3c20}
+.shift-tabs{background:#dce7dc}
+.shift-tabs button{color:#5d7162}
+.shift-tabs button.selected{background:#f7f3e7;color:#285b46;box-shadow:0 2px 7px #315b3c20}
+.patient-card{color:#293b32;border-color:#cbd9c8;box-shadow:0 4px 14px #294b3712}
+.patient-card:nth-child(4n+1){background:linear-gradient(125deg,#f3f5e9,#e2ecdf);border-left:4px solid #397354}
+.patient-card:nth-child(4n+2){background:linear-gradient(125deg,#f8f0df,#efe4c8);border-left:4px solid #c49a4b}
+.patient-card:nth-child(4n+3){background:linear-gradient(125deg,#f7e9e6,#efd9d8);border-left:4px solid #a63f4b}
+.patient-card:nth-child(4n){background:linear-gradient(125deg,#edf0e6,#e2e9e1);border-left:4px solid #587b62}
+.patient-title h2{color:#294c3b}
+.patient-title p,.patient-title small{color:#68776c}
+.patient-card:nth-child(4n+1) .avatar{background:#d5e5d4;color:#285b46}
+.patient-card:nth-child(4n+2) .avatar{background:#eee1bd;color:#806126}
+.patient-card:nth-child(4n+3) .avatar{background:#efd2d0;color:#963c48}
+.patient-card:nth-child(4n) .avatar{background:#dce8dc;color:#41664d}
+.anamnesis{background:#e4ecdf;border-left:4px solid #397354;color:#344b3b}
+.anamnesis strong{color:#285b46}
+.updates{border-top-color:#cbd9c8}
+.updates-title{color:#8f414a}
+.update-entry:nth-child(odd){background:#f2e4df;border-left:3px solid #a63f4b;color:#49383a}
+.update-entry:nth-child(even){background:#e1ebdf;border-left:3px solid #397354;color:#344b3b}
+.update-entry small{color:#68776c}
+.update-input button{background:#e8ddd0;color:#785b2b}
+.nurse-entry{background:#e1ebdf;border-left-color:#397354;color:#344b3b}
+.notes-tabs button{background:#edf1e7;border-color:#cbd9c8;color:#536b5a}
+.notes-tabs button.active{background:#dce8d9;border-color:#a9c2a8;color:#285b46}
+.calendar-scroll{background:#f3f3e9;border-color:#cbd9c8}
+.calendar-month{background:linear-gradient(90deg,#dce8d9,#f0e5cf);color:#285b46}
+.calendar-day{background:#f8f7ef;color:#344b3b}
+.calendar-day:hover{background:#e5eee1;border-color:#a9c2a8}
+.calendar-day.today{background:#f1e4c8;border-color:#c49a4b}
+.calendar-day.chosen:not(.today){background:#f0dedd;border-color:#c98286}
+.calendar-number{color:#294c3b}
+.calendar-weekday,.calendar-year{color:#68776c}
+.today-jump,.date-search-btn{background:#e6ecdf;border-color:#c6d6c3;color:#285b46}
+.staff-schedule{background:linear-gradient(145deg,#f3f4e9,#e5eddf 58%,#f0e4df);border-color:#cbd9c8;box-shadow:0 4px 14px #294b3712}
+.schedule-row{background:#e5eddf;border-color:#cbd9c8}
+.schedule-row label{color:#3f5b48}
+.schedule-save{background:#d8e6d5;color:#285b46}
+.schedule-month-day{background:#f5f4e9;border-color:#cbd9c8;color:#344b3b}
+.schedule-month-day.is-today{background:#f1e4c8;border-color:#c49a4b}
+.schedule-shift-label{color:#293b32!important}
+.handover-summary{background:linear-gradient(125deg,#f1f3e8,#e4eddf 60%,#f1e5df);border-color:#cbd9c8}
+.handover-patient{background:#f4f3e9;border-color:#d4ddcc;color:#344b3b}
+.handover-note{background:#f0e2dc;border-left-color:#a63f4b;color:#49383a}
+.handover-note.nurse{background:#e1ebdf;border-left-color:#397354}
+.modal{background:#f5f3e9;border-top:5px solid #a63f4b;color:#293b32}
+.modal label,.login-card label{color:#3f5b48}
+.modal input,.modal textarea,.login-card input,.search,.date-field{background:#fbfaf3;color:#293b32;border-color:#cbd9c8}
+.empty{background:linear-gradient(135deg,#f3f4e9,#e5ede2);border-color:#cbd9c8;color:#68776c}
+.empty h3{color:#285b46}
+.login-wrap{background:radial-gradient(circle at 15% 15%,#c49a4b 0%,transparent 27%),radial-gradient(circle at 88% 78%,#a63f4b 0%,transparent 30%),linear-gradient(135deg,#244b3b,#32664b 55%,#8d3947)}
+.login-card{background:linear-gradient(145deg,#faf8ee,#e9eee2);color:#293b32}
+.login-card .brand{color:#285b46}
+.tagline{color:#68776c}
+@media(max-width:600px){
+  .app-shell{background:linear-gradient(180deg,#e4ecdf 0%,#edf0e6 45%,#e8eee7 100%)}
+  .patient-card{box-shadow:0 3px 11px #294b3712}
+  .staff-schedule{background:linear-gradient(145deg,#f3f4e9,#e5eddf 65%,#f0e4df)}
+}
+
+
+/* Calendario turni: rientra interamente nello schermo del telefono */
+@media(max-width:600px){
+  .staff-schedule{box-sizing:border-box;width:100%;max-width:100%;padding-left:5px;padding-right:5px;overflow-x:hidden}
+  .schedule-month-grid{
+    box-sizing:border-box;
+    display:grid;
+    grid-template-columns:repeat(7,minmax(0,1fr));
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    margin-left:0;
+    gap:2px;
+  }
+  .schedule-weekday,.schedule-month-day{min-width:0;max-width:100%;box-sizing:border-box}
+  .schedule-month-day{padding-left:2px;padding-right:2px;overflow:hidden}
+  .schedule-day-shifts,.schedule-day-shift,.schedule-day-names{min-width:0;max-width:100%}
+  .schedule-person{
+    display:block;
+    width:128%;
+    max-width:none;
+    font-size:7px;
+    line-height:1.2;
+    white-space:nowrap;
+    overflow:visible;
+    transform:scaleX(.78);
+    transform-origin:left center;
+  }
+}
+
+
+/* Foto profilo paziente */
+.patient-avatar-photo{width:100%;height:100%;display:block;object-fit:cover;border-radius:inherit}
+.patient-photo-picker{display:flex;align-items:center;gap:14px;padding:12px;margin:4px 0 14px;border:1px solid #cbd9c8;border-radius:14px;background:#edf1e7}
+.patient-photo-preview{width:76px;height:76px;flex:0 0 76px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:50%;background:#dce8dc;color:#285b46}
+.patient-photo-preview img{width:100%;height:100%;object-fit:cover}
+.patient-photo-preview .avatar{width:100%;height:100%;border-radius:50%}
+.patient-photo-controls{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+.photo-select-label{display:inline-flex!important;align-items:center;gap:7px;padding:8px 11px;border-radius:9px;background:#285b46;color:#fff!important;font-size:13px;font-weight:700;cursor:pointer}
+.photo-select-label input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.photo-remove-btn{border:0;background:transparent;color:#a63f4b;font-size:12px;font-weight:700;padding:2px 0;cursor:pointer}
+.patient-photo-controls small{color:#68776c;font-size:11px;line-height:1.35}
+@media(max-width:600px){.patient-photo-picker{gap:10px;padding:10px}.patient-photo-preview{width:66px;height:66px;flex-basis:66px}.photo-select-label{font-size:12px;padding:8px}}
+
+
+/* Tema natalizio: tutte le schede paziente uniformi, verde; aggiornamenti uniformi, rossi */
+.patient-card,
+.patient-card:nth-child(4n+1),
+.patient-card:nth-child(4n+2),
+.patient-card:nth-child(4n+3),
+.patient-card:nth-child(4n){
+  background:linear-gradient(125deg,#f3f5e9 0%,#e2ecdf 100%)!important;
+  border-left:4px solid #397354!important;
+  border-color:#cbd9c8;
+  color:#293b32;
+}
+.patient-card .avatar,
+.patient-card:nth-child(4n+1) .avatar,
+.patient-card:nth-child(4n+2) .avatar,
+.patient-card:nth-child(4n+3) .avatar,
+.patient-card:nth-child(4n) .avatar{
+  background:#d5e5d4!important;
+  color:#285b46!important;
+}
+.update-entry,
+.update-entry:nth-child(odd),
+.update-entry:nth-child(even){
+  background:linear-gradient(125deg,#f7e5e3 0%,#f0d4d3 100%)!important;
+  border-left:3px solid #a63f4b!important;
+  color:#713840!important;
+}
+.update-entry small{color:#875b5e!important}
+
+
+/* Etichette dei turni in nero, come richiesto */
 .schedule-shift-label{color:#111!important}

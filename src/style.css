@@ -214,3 +214,50 @@
 .handover-note.nurse{background:#eaf6f1;border-left-color:#60a88f}
 .modal{border-top:4px solid #5b9a91}
 .login-wrap{background:radial-gradient(circle at 15% 15%,#477e85 0%,transparent 36%),linear-gradient(145deg,#173b4a,#245e65 65%,#397f79)}
+
+
+/* Atheryon test: palette più vivace e riconoscibile */
+.topbar{background:linear-gradient(105deg,#123f59 0%,#176f78 42%,#328f82 72%,#65a879 100%)}
+.welcome h1,.calendar-home-head h1,.day-board-head h1{color:#174c60}
+.welcome .eyebrow,.calendar-home-head .eyebrow{color:#16877d}
+.live{background:#d9f3e8;color:#176d56}
+.live span{background:#20b879}
+.primary{background:linear-gradient(115deg,#087f8c,#286fbd 55%,#7356b5);box-shadow:0 3px 9px #286fbd30}
+.primary:hover{background:linear-gradient(115deg,#086d79,#225fa5 55%,#6448a4)}
+.main-view-tabs{background:linear-gradient(110deg,#d9f0e9,#dceafa 55%,#eee5fa);border:1px solid #d2e4e9}
+.main-view-tabs button.active{background:linear-gradient(120deg,#fff,#edf8f7);color:#087b78;box-shadow:0 2px 8px #2b78802b}
+.shift-tabs{background:linear-gradient(100deg,#dcefeb,#e3eafa,#f0e8f7)}
+.shift-tabs button.selected{background:linear-gradient(120deg,#fff,#edf7fa);color:#126d83;box-shadow:0 2px 8px #2b788022}
+.patient-card{border:1px solid #d8e8ed;box-shadow:0 5px 16px #24627a12}
+.patient-card:nth-child(4n+1){background:linear-gradient(120deg,#fff 0%,#f0faf6 100%);border-left:4px solid #42a889}
+.patient-card:nth-child(4n+2){background:linear-gradient(120deg,#fff 0%,#f1f6ff 100%);border-left:4px solid #5791d1}
+.patient-card:nth-child(4n+3){background:linear-gradient(120deg,#fff 0%,#fff5ef 100%);border-left:4px solid #e38b68}
+.patient-card:nth-child(4n){background:linear-gradient(120deg,#fff 0%,#f7f1ff 100%);border-left:4px solid #9a7bd0}
+.patient-card:nth-child(4n+1) .avatar{background:#ccefe2;color:#14785d}
+.patient-card:nth-child(4n+2) .avatar{background:#d7e8ff;color:#2868ae}
+.patient-card:nth-child(4n+3) .avatar{background:#ffe0d2;color:#b95736}
+.patient-card:nth-child(4n) .avatar{background:#e8dcff;color:#704eae}
+.anamnesis{background:linear-gradient(110deg,#eaf7f4,#edf5fc);border-left:4px solid #45a99a}
+.updates{border-top-color:#d8e9eb}
+.updates-title{color:#087d79}
+.update-entry:nth-child(odd){background:#e7f5f2;border-left:3px solid #48a994}
+.update-entry:nth-child(even){background:#f0edfb;border-left:3px solid #9279c8}
+.nurse-entry{background:#e5f5ee;border-left-color:#29a17e}
+.notes-tabs button.active{background:#dff3ee;border-color:#a9d8cb;color:#08765f}
+.calendar-month{background:linear-gradient(90deg,#dff3ee,#e5effb);color:#176b70}
+.calendar-day.today{background:#dff4e9;border-color:#6dbd9d}
+.calendar-day.chosen:not(.today){background:#e8efff;border-color:#83a8df}
+.calendar-day:hover{background:#edf8fb;border-color:#9bcbd2}
+.today-jump,.date-search-btn{background:linear-gradient(110deg,#e2f5ef,#e8f0ff);border-color:#b9dcd8;color:#126d75}
+.staff-schedule{background:linear-gradient(145deg,#fff 0%,#f0faf7 48%,#f2f5ff 100%);border:1px solid #cfe4e4}
+.schedule-row{background:linear-gradient(100deg,#e8f5f2,#edf3fc);border-color:#d1e4e8}
+.schedule-save{background:#ccefe3;color:#126d60}
+.handover-summary{background:linear-gradient(125deg,#f0faf6,#eff4ff 60%,#f7efff);border-color:#d5e4ef}
+.handover-patient{background:linear-gradient(110deg,#fff,#f0f6ff);border-color:#d7e4f2}
+.handover-note{background:#e6f0ff;border-left-color:#548bd0}
+.handover-note.nurse{background:#ddf4e9;border-left-color:#37a27c}
+.copy-handover{background:linear-gradient(110deg,#087f8c,#356fbd)}
+.modal{border-top:5px solid #15968a;box-shadow:0 20px 70px #123c4b50}
+.login-wrap{background:radial-gradient(circle at 12% 18%,#e0a75c 0%,transparent 25%),radial-gradient(circle at 88% 78%,#7d69bd 0%,transparent 30%),linear-gradient(135deg,#123f59,#176f78 55%,#328f82)}
+.empty{background:linear-gradient(135deg,#fff,#eff8fb);border-color:#b9d9dc}
+.empty svg{color:#36a18d}

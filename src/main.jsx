@@ -330,17 +330,13 @@ function App() {
               <button key={day} type="button" className={`schedule-month-day ${day===today()?'is-today':''}`} aria-label={`Apri i turni del ${day}`} onClick={()=>setScheduleEditDay(day)}>
                 <strong className="schedule-day-number">{Number(day.slice(-2))}</strong>
                 <div className="schedule-day-shifts">
-                  {shifts.map((sh,si)=>{
+                  {shifts.map(sh=>{
                     const entries=scheduleRows.filter(r=>r.shift_date===day&&r.shift===sh);
-                    return <div key={sh} className="schedule-day-shift" aria-label={sh}>
-                      <span className="schedule-shift-letter">{['M','P','N'][si]}</span>
-                      <span className="schedule-initials">
-                        {entries.slice(0,2).map(r=>{
-                          const initials=(r.staff_name||'?').trim().split(/\s+/).filter(Boolean).slice(0,2).map(n=>n[0]?.toUpperCase()).join('') || '?';
-                          return <i key={r.draftKey} className={`role-${staffRoleMeta[r.role] || 'doctor'}`} title={`${r.role}: ${r.staff_name || 'Da completare'}`}>{initials}</i>;
-                        })}
-                        {entries.length>2 && <em>+{entries.length-2}</em>}
-                      </span>
+                    return <div key={sh} className="schedule-day-shift">
+                      <span className="schedule-shift-label">{sh}</span>
+                      {entries.length>0 ? <div className="schedule-day-names">
+                        {entries.map(r=><span key={r.draftKey} className={`schedule-person role-${staffRoleMeta[r.role] || 'doctor'}`}><b>{r.staff_name || '(da completare)'}</b></span>)}
+                      </div> : <span className="schedule-no-name">—</span>}
                     </div>;
                   })}
                 </div>

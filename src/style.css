@@ -98,3 +98,6 @@
   .schedule-initials em{font-size:7px}
   .schedule-month-empty{min-height:72px}
 }
+
+.schedule-month-nav button:first-child::before{content:'‹';font-size:22px;line-height:1}
+.schedule-month-nav button:nth-of-type(2)::before{content:'›';font-size:22px;line-height:1}

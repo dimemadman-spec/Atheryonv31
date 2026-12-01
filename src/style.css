@@ -171,3 +171,46 @@
   .schedule-month-grid{width:calc(100% + 40px);min-width:calc(100% + 40px);margin-left:-20px;gap:2px}
   .schedule-month-day{padding-left:5px;padding-right:5px}
 }
+
+
+/* Ritocco cromatico leggero Atheryon - solo branch test */
+:root{
+  --atheryon-teal:#287d78;
+  --atheryon-blue:#477eae;
+  --atheryon-coral:#d98269;
+  --atheryon-lilac:#8874b8;
+  --atheryon-sun:#d5a545;
+}
+.topbar{background:linear-gradient(105deg,#173b4a 0%,#245e65 58%,#397f79 100%)}
+.brand svg{color:#b6e4d8}
+.welcome .eyebrow,.calendar-home-head .eyebrow{color:#39877d}
+.primary{background:linear-gradient(120deg,#287d78,#397f9a)}
+.primary:hover{background:linear-gradient(120deg,#216c68,#306f88)}
+.main-view-tabs{background:linear-gradient(110deg,#e6f0ee,#e9edf7)}
+.main-view-tabs button.active{background:#fff;color:#28736f;box-shadow:0 2px 7px #315c5c18}
+.shift-tabs{background:#e8eff3}
+.shift-tabs button.selected{color:#276b72;box-shadow:0 2px 6px #315c5c18}
+.patient-card{border-color:#e2e9ed;box-shadow:0 4px 14px #294b5a0b}
+.patient-card:nth-child(4n+1) .avatar{background:#e3f2ed;color:#287b68}
+.patient-card:nth-child(4n+2) .avatar{background:#e6eef9;color:#4778ad}
+.patient-card:nth-child(4n+3) .avatar{background:#f8ece7;color:#bd705b}
+.patient-card:nth-child(4n) .avatar{background:#eeeafa;color:#806bb0}
+.anamnesis{background:#f0f6f7;border-left:3px solid #8bb9b2}
+.updates-title{color:#347c76}
+.update-entry:nth-child(odd){background:#eff6f7}
+.update-entry:nth-child(even){background:#f4f1fa}
+.update-input button{background:#e2f1ed;color:#28756b}
+.calendar-scroll{border-color:#dce8e9;background:linear-gradient(180deg,#fff,#fbfdfd)}
+.calendar-month{background:#e8f2f1;color:#326d69}
+.calendar-day.today{background:#e8f4f0;border-color:#b9d9cf}
+.calendar-day.chosen:not(.today){background:#f0f4fb;border-color:#b8c9e2}
+.today-jump,.date-search-btn{border-color:#d3e6e2;background:#f2f8f6;color:#28736b}
+.staff-schedule{background:linear-gradient(155deg,#fff 0%,#fbfdfd 100%);border-color:#dce8e8}
+.schedule-row{background:#f0f6f7;border-color:#dce9e9}
+.schedule-save{background:#dff0eb;color:#236e62}
+.handover-summary{background:linear-gradient(135deg,#fff 0%,#f4f8fb 100%);border-color:#dce7ed}
+.handover-patient{background:#f5f8fb}
+.handover-note{background:#edf4fb;border-left-color:#6b91c1}
+.handover-note.nurse{background:#eaf6f1;border-left-color:#60a88f}
+.modal{border-top:4px solid #5b9a91}
+.login-wrap{background:radial-gradient(circle at 15% 15%,#477e85 0%,transparent 36%),linear-gradient(145deg,#173b4a,#245e65 65%,#397f79)}

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createClient } from '@supabase/supabase-js';
+import heic2any from 'heic2any';
 import { Activity, CalendarDays, ClipboardList, LogOut, Plus, Search, X, Check, PawPrint, Trash2, UserPlus, Stethoscope, Mic, Square, ImagePlus } from 'lucide-react';
 import './style.css';
 
@@ -34,32 +35,40 @@ function PatientAvatar({ photoPath, className = '' }) {
 }
 
 async function compressPatientPhoto(file) {
-  if (!file || !file.type.startsWith('image/')) throw new Error('Seleziona un file immagine valido.');
-  if (file.size > 12 * 1024 * 1024) throw new Error('La foto originale è troppo grande (massimo 12 MB).');
+  if (!file || (!file.type.startsWith('image/') && !/\\.(heic|heif)$/i.test(file.name || ''))) {
+    throw new Error('Seleziona una fotografia valida dalla galleria.');
+  }
+  if (file.size > 20 * 1024 * 1024) throw new Error('La foto originale è troppo grande (massimo 20 MB).');
 
-  // Usa il decoder nativo quando disponibile; in caso di errore prova il decoder immagini del browser.
+  // Le foto HEIC/HEIF di molti telefoni non sono leggibili direttamente dal browser:
+  // convertirle prima in JPEG, poi ridimensionarle come le altre immagini.
+  const isHeic = /image\\/(heic|heif)/i.test(file.type) || /\\.(heic|heif)$/i.test(file.name || '');
+  let inputFile = file;
+  if (isHeic) {
+    try {
+      const converted = await heic2any({ blob:file, toType:'image/jpeg', quality:0.9 });
+      inputFile = Array.isArray(converted) ? converted[0] : converted;
+    } catch (err) {
+      throw new Error('Non riesco a convertire questa foto HEIC. Prova a salvarla come JPG dalla galleria e poi selezionala di nuovo.');
+    }
+  }
+
   let source = null;
   let bitmap = null;
   let objectUrl = '';
   try {
     if (typeof createImageBitmap === 'function') {
-      try {
-        bitmap = await createImageBitmap(file);
-        source = bitmap;
-      } catch (_) {
-        source = null;
-      }
+      try { bitmap = await createImageBitmap(inputFile); source = bitmap; } catch (_) { source = null; }
     }
     if (!source) {
-      objectUrl = URL.createObjectURL(file);
+      objectUrl = URL.createObjectURL(inputFile);
       source = await new Promise((resolve, reject) => {
         const image = new Image();
         image.onload = () => resolve(image);
-        image.onerror = () => reject(new Error('Formato immagine non supportato. Prova a scegliere una foto JPG o PNG dalla galleria.'));
+        image.onerror = () => reject(new Error('Il file immagine non è leggibile. Prova a scegliere una foto JPG, PNG o HEIC.'));
         image.src = objectUrl;
       });
     }
-
     const width = source.width || source.naturalWidth;
     const height = source.height || source.naturalHeight;
     if (!width || !height) throw new Error('Impossibile leggere le dimensioni della fotografia.');

@@ -35,14 +35,16 @@ function PatientAvatar({ photoPath, className = '' }) {
 }
 
 async function compressPatientPhoto(file) {
-  if (!file || (!file.type.startsWith('image/') && !/\\.(heic|heif)$/i.test(file.name || ''))) {
+  const fileType = (file?.type || '').toLowerCase();
+  const fileName = (file?.name || '').toLowerCase();
+  const hasHeicExtension = fileName.endsWith('.heic') || fileName.endsWith('.heif');
+  if (!file || (!fileType.startsWith('image/') && !hasHeicExtension)) {
     throw new Error('Seleziona una fotografia valida dalla galleria.');
   }
   if (file.size > 20 * 1024 * 1024) throw new Error('La foto originale è troppo grande (massimo 20 MB).');
 
-  // Le foto HEIC/HEIF di molti telefoni non sono leggibili direttamente dal browser:
-  // convertirle prima in JPEG, poi ridimensionarle come le altre immagini.
-  const isHeic = /image\\/(heic|heif)/i.test(file.type) || /\\.(heic|heif)$/i.test(file.name || '');
+  // Riconoscimento HEIC/HEIF senza espressioni regolari: evita errori di interpretazione del browser.
+  const isHeic = fileType.includes('heic') || fileType.includes('heif') || hasHeicExtension;
   let inputFile = file;
   if (isHeic) {
     try {

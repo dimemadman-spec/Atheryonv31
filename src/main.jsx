@@ -8,7 +8,8 @@ const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
 const shifts = ['Mattina', 'Pomeriggio', 'Notte'];
-const staffRoles = ['Infermiere', 'Medico', 'Anestesista', 'Chirurgo'];
+const staffRoles = ['Infermiere', 'Medico', 'Anestesista', 'Diagnostica', 'Chirurgo'];
+const staffRoleMeta = { Infermiere:'nurse', Medico:'doctor', Anestesista:'anesthesia', Diagnostica:'diagnostics', Chirurgo:'surgery' };
 const today = () => new Date().toLocaleDateString('en-CA');
 const blankForm = () => ({ animal_name:'', owner_surname:'', species:'', sex:'', age:'', anamnesis:'' });
 
@@ -333,7 +334,7 @@ function App() {
                     const entries=scheduleRows.filter(r=>r.shift_date===day&&r.shift===sh);
                     return <div key={sh} className="schedule-month-shift" style={{borderTop:'1px solid #e6e9ee',paddingTop:3,marginTop:3}}>
                       <small style={{fontWeight:700}}>{sh}</small>
-                      {entries.length>0 && <div style={{fontSize:11,marginTop:3}}>{entries.map(r=><div key={r.draftKey} style={{margin:'2px 0'}}><b>{r.role}:</b> {r.staff_name || '(da completare)'}</div>)}</div>}
+                      {entries.length>0 && <div className="schedule-month-entries">{entries.map(r=><div key={r.draftKey} className={`schedule-person role-${staffRoleMeta[r.role] || 'doctor'}`}><b>{r.role}:</b><span>{r.staff_name || '(da completare)'}</span></div>)}</div>}
                     </div>;
                   })}
                   <small style={{display:'block',marginTop:5,opacity:.75}}>Tocca per modificare</small>
@@ -350,9 +351,9 @@ function App() {
               {staffRoles.map(role=>{
                 const rows=scheduleRows.filter(r=>r.shift_date===scheduleEditDay&&r.shift===sh&&r.role===role);
                 return <div key={role} style={{marginBottom:8}}>
-                  <strong style={{fontSize:13}}>{role}</strong>
+                  <strong className={`schedule-role-title role-${staffRoleMeta[role] || 'doctor'}`}>{role}</strong>
                   {rows.map(r=><div key={r.draftKey} style={{display:'flex',gap:6,alignItems:'center',marginTop:4}}>
-                    <input aria-label={`Nominativo ${role}`} value={r.staff_name} placeholder={`Nome ${role}`} onChange={e=>changeScheduleName(r.draftKey,e.target.value)} style={{flex:1,minWidth:0}}/>
+                    <input className={`schedule-role-input role-${staffRoleMeta[role] || 'doctor'}`} aria-label={`Nominativo ${role}`} value={r.staff_name} placeholder={`Nome ${role}`} onChange={e=>changeScheduleName(r.draftKey,e.target.value)} style={{flex:1,minWidth:0}}/>
                     <button type="button" className="schedule-save" disabled={scheduleBusy||(!r.dirty&&!!r.id)} onClick={()=>saveScheduleRow(r)}>{scheduleBusy?'Salvataggio…':r.id&&!r.dirty?'✓ Salvato':'Salva'}</button>
                     <button type="button" className="icon-btn schedule-delete" disabled={scheduleBusy} onClick={()=>deleteScheduleRow(r)} aria-label="Elimina nominativo">×</button>
                   </div>)}

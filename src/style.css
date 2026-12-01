@@ -521,3 +521,32 @@ html,body{background:#e8eee5;color:var(--holiday-ink)}
 .photo-remove-btn{border:0;background:transparent;color:#a63f4b;font-size:12px;font-weight:700;padding:2px 0;cursor:pointer}
 .patient-photo-controls small{color:#68776c;font-size:11px;line-height:1.35}
 @media(max-width:600px){.patient-photo-picker{gap:10px;padding:10px}.patient-photo-preview{width:66px;height:66px;flex-basis:66px}.photo-select-label{font-size:12px;padding:8px}}
+
+
+/* Tema natalizio: tutte le schede paziente uniformi, verde; aggiornamenti uniformi, rossi */
+.patient-card,
+.patient-card:nth-child(4n+1),
+.patient-card:nth-child(4n+2),
+.patient-card:nth-child(4n+3),
+.patient-card:nth-child(4n){
+  background:linear-gradient(125deg,#f3f5e9 0%,#e2ecdf 100%)!important;
+  border-left:4px solid #397354!important;
+  border-color:#cbd9c8;
+  color:#293b32;
+}
+.patient-card .avatar,
+.patient-card:nth-child(4n+1) .avatar,
+.patient-card:nth-child(4n+2) .avatar,
+.patient-card:nth-child(4n+3) .avatar,
+.patient-card:nth-child(4n) .avatar{
+  background:#d5e5d4!important;
+  color:#285b46!important;
+}
+.update-entry,
+.update-entry:nth-child(odd),
+.update-entry:nth-child(even){
+  background:linear-gradient(125deg,#f7e5e3 0%,#f0d4d3 100%)!important;
+  border-left:3px solid #a63f4b!important;
+  color:#713840!important;
+}
+.update-entry small{color:#875b5e!important}

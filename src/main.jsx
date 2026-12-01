@@ -37,7 +37,7 @@ async function compressPatientPhoto(file) {
   if (!file || !file.type.startsWith('image/')) throw new Error('Seleziona un file immagine valido.');
   if (file.size > 12 * 1024 * 1024) throw new Error('La foto originale è troppo grande (massimo 12 MB).');
   const bitmap = await createImageBitmap(file);
-  const maxSide = 640;
+  const maxSide = 1280;
   const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
@@ -46,8 +46,8 @@ async function compressPatientPhoto(file) {
   if (!ctx) throw new Error('Impossibile elaborare la fotografia su questo dispositivo.');
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close?.();
-  const blob = await new Promise((resolve, reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error('Compressione della foto non riuscita.')), 'image/jpeg', 0.78));
-  if (blob.size > 2 * 1024 * 1024) throw new Error('La foto compressa supera il limite consentito.');
+  const blob = await new Promise((resolve, reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error('Compressione della foto non riuscita.')), 'image/jpeg', 0.84));
+  if (blob.size > 3 * 1024 * 1024) throw new Error('La foto compressa supera il limite consentito (3 MB).');
   return blob;
 }
 
@@ -505,9 +505,9 @@ function App() {
             <div className="patient-photo-picker">
               <div className="patient-photo-preview">{photoPreview ? <img src={photoPreview} alt="Anteprima foto paziente"/> : editing?.photo_path && !removePhoto ? <PatientAvatar photoPath={editing.photo_path}/> : <PawPrint size={28}/>}</div>
               <div className="patient-photo-controls">
-                <label className="photo-select-label"><ImagePlus size={16}/> {photoFile ? 'Cambia foto selezionata' : editing?.photo_path && !removePhoto ? 'Sostituisci foto' : 'Aggiungi foto'}<input type="file" accept="image/*" capture="environment" onChange={e=>choosePatientPhoto(e.target.files?.[0] || null)}/></label>
+                <label className="photo-select-label"><ImagePlus size={16}/> {photoFile ? 'Cambia foto selezionata' : editing?.photo_path && !removePhoto ? 'Sostituisci foto' : 'Aggiungi foto'}<input type="file" accept="image/*" onChange={e=>{choosePatientPhoto(e.target.files?.[0] || null);e.target.value="";}}/></label>
                 {(photoFile || (editing?.photo_path && !removePhoto)) && <button type="button" className="photo-remove-btn" onClick={()=>{choosePatientPhoto(null);setRemovePhoto(true);}}>Rimuovi foto</button>}
-                <small>Una sola foto · verrà ridotta automaticamente per risparmiare spazio.</small>
+                <small>Una sola foto · puoi scattarla o sceglierla dalla galleria. Verrà ottimizzata automaticamente.</small>
               </div>
             </div>
             <label>Nome animale<input autoFocus required value={form.animal_name} onChange={e=>setForm(v=>({...v,animal_name:e.target.value}))} placeholder="Nome del paziente"/></label>

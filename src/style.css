@@ -163,3 +163,11 @@
   .schedule-month-day{padding-left:3px;padding-right:3px}
   .schedule-person{font-size:8.5px}
 }
+
+
+/* Piccolo ampliamento delle celle del calendario su smartphone */
+@media(max-width:600px){
+  .staff-schedule{padding-left:7px;padding-right:7px}
+  .schedule-month-grid{width:calc(100% + 4px);margin-left:-2px;gap:2px}
+  .schedule-month-day{padding-left:4px;padding-right:4px}
+}

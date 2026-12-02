@@ -12,6 +12,12 @@ const shifts = ['Mattina', 'Pomeriggio', 'Notte'];
 const staffRoles = ['Infermiere', 'Medico', 'Anestesista', 'Diagnostica', 'Chirurgo'];
 const staffRoleMeta = { Infermiere:'nurse', Medico:'doctor', Anestesista:'anesthesia', Diagnostica:'diagnostics', Chirurgo:'surgery' };
 const today = () => new Date().toLocaleDateString('en-CA');
+// La notte appartiene al giorno in cui inizia: fino alle 08:29 resta la data di ieri.
+const getOperationalDate = () => {
+  const now = new Date();
+  if (now.getHours() * 60 + now.getMinutes() < 8 * 60 + 30) now.setDate(now.getDate() - 1);
+  return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+};
 const getAutomaticShift = () => {
   const now = new Date();
   const minutes = now.getHours() * 60 + now.getMinutes();
@@ -132,7 +138,7 @@ function App() {
   const [patients, setPatients] = useState([]);
   const [updates, setUpdates] = useState([]);
   const [nurseUpdates, setNurseUpdates] = useState([]);
-  const [date, setDate] = useState(today());
+  const [date, setDate] = useState(getOperationalDate);
   const [calendarView, setCalendarView] = useState(true);
   const todayRowRef = useRef(null);
   const [shift, setShift] = useState(getAutomaticShift);
@@ -199,12 +205,18 @@ function App() {
   function changeScheduleName(rowKey, staffName) {
     setScheduleRows(rows => rows.map(row => row.draftKey === rowKey ? { ...row, staff_name: staffName, dirty: true } : row));
   }
+  const automaticDateRef = useRef(getOperationalDate());
   useEffect(() => {
     const syncAutomaticShift = () => {
       const currentShift = getAutomaticShift();
       if (currentShift !== automaticShiftRef.current) {
         automaticShiftRef.current = currentShift;
         setShift(currentShift);
+      }
+      const currentOperationalDate = getOperationalDate();
+      if (currentOperationalDate !== automaticDateRef.current) {
+        automaticDateRef.current = currentOperationalDate;
+        setDate(currentOperationalDate);
       }
     };
     const timer = setInterval(syncAutomaticShift, 30 * 1000);

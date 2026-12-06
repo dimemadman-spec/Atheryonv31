@@ -676,3 +676,11 @@ html,body{background:#e8eee5;color:var(--holiday-ink)}
 .planned-exam-completed-info{display:grid;gap:4px;min-width:0;flex:1}
 .planned-exam-delete-completed{flex:0 0 auto;border:1px solid #e1c4c0;border-radius:7px;padding:6px 9px;background:#fff3f0;color:#a3483c;font:700 11px 'DM Sans';cursor:pointer}
 .planned-exam-delete-completed:disabled{opacity:.5;cursor:default}
+
+
+/* Conferma eliminazione integrata nella cartella: nessun dialog del browser */
+.planned-exam-delete-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end;flex:0 0 auto}
+.planned-exam-delete-confirm,.planned-exam-delete-cancel{min-height:34px;border-radius:7px;padding:7px 10px;font:700 11px 'DM Sans';cursor:pointer}
+.planned-exam-delete-confirm{border:1px solid #d5aaa3;background:#a3483c;color:#fff}
+.planned-exam-delete-cancel{border:1px solid #cbd9c8;background:#fffef9;color:#52675a}
+.planned-exam-delete-confirm:disabled,.planned-exam-delete-cancel:disabled{opacity:.55;cursor:default}

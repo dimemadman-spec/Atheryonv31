@@ -161,15 +161,19 @@ function TherapyChart({ patient, onSaved }) {
 function TherapySummary({ patient }) {
   const rows = (Array.isArray(patient.therapy_chart) ? patient.therapy_chart : [])
     .filter(row => String(row.medication || '').trim() || (Array.isArray(row.marks) && row.marks.length));
-  if (!rows.length) return null;
+  // Nella Home mostra solo le colonne degli orari effettivamente selezionati e salvati.
+  const markedHours = therapyHours.filter(hour =>
+    rows.some(row => Array.isArray(row.marks) && row.marks.includes(hour))
+  );
+  if (!rows.length || !markedHours.length) return null;
   return <section className="therapy-summary" aria-label="Riepilogo terapie">
     <strong>Terapie programmate</strong>
     <div className="therapy-summary-scroll">
       <table className="therapy-summary-table">
-        <thead><tr><th>Farmaco / terapia</th>{therapyHours.map(hour=><th key={hour}>{hour}</th>)}</tr></thead>
+        <thead><tr><th>Farmaco / terapia</th>{markedHours.map(hour=><th key={hour}>{hour}</th>)}</tr></thead>
         <tbody>{rows.map((row,index)=><tr key={row.id || index}>
           <th scope="row">{row.medication || '—'}</th>
-          {therapyHours.map(hour=><td key={hour}>{(row.marks || []).includes(hour) ? '×' : ''}</td>)}
+          {markedHours.map(hour=><td key={hour}>{(row.marks || []).includes(hour) ? '×' : ''}</td>)}
         </tr>)}</tbody>
       </table>
     </div>

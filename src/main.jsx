@@ -183,6 +183,95 @@ function TherapySummary({ patient }) {
   </section>;
 }
 
+
+function PlannedExams({ patient, onSaved, operatorLabel }) {
+  const [items, setItems] = useState(() => Array.isArray(patient.planned_exams) ? patient.planned_exams : []);
+  const [draft, setDraft] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const pending = items.filter(item => item.status !== 'completed');
+  const completed = items.filter(item => item.status === 'completed').sort((a,b) => new Date(b.completed_at || 0) - new Date(a.completed_at || 0));
+
+  async function persist(nextItems, successMessage) {
+    setBusy(true);
+    setMessage('');
+    const { data, error } = await supabase.from('patients').update({ planned_exams: nextItems }).eq('id', patient.id).select('planned_exams').single();
+    if (error) {
+      setMessage('Salvataggio non riuscito: ' + error.message);
+    } else {
+      const saved = Array.isArray(data?.planned_exams) ? data.planned_exams : nextItems;
+      setItems(saved);
+      setMessage(successMessage);
+      onSaved?.();
+    }
+    setBusy(false);
+  }
+
+  function addExam() {
+    const name = draft.trim();
+    if (!name) return;
+    setItems(current => [...current, { id: `exam-${Date.now()}-${current.length}`, name, status: 'pending', created_at: new Date().toISOString() }]);
+    setDraft('');
+    setMessage('Nuova procedura aggiunta: premi Salva esami per registrarla.');
+  }
+
+  async function saveExams() {
+    const clean = items.map(item => ({
+      ...item,
+      name: String(item.name || '').trim(),
+      created_at: item.created_at || new Date().toISOString()
+    })).filter(item => item.name);
+    await persist(clean, 'Esami salvati.');
+  }
+
+  async function completeExam(item) {
+    const completedAt = new Date().toISOString();
+    const next = items.map(current => current.id === item.id ? {
+      ...current,
+      status: 'completed',
+      completed_at: completedAt,
+      completed_by: operatorLabel || 'Personale'
+    } : current);
+    await persist(next, 'Procedura confermata come effettuata.');
+  }
+
+  function renameExam(id, name) {
+    setItems(current => current.map(item => item.id === id ? { ...item, name } : item));
+  }
+
+  function removeExam(id) {
+    setItems(current => current.filter(item => item.id !== id));
+  }
+
+  return <section className="planned-exams">
+    <div className="planned-exams-heading"><div><h3>Esami da effettuare</h3><small>Inserisci gli esami o le procedure previste per il paziente.</small></div></div>
+    <div className="planned-exams-add"><input value={draft} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();addExam();}}} placeholder="Nome esame / procedura" aria-label="Nome esame o procedura"/><button type="button" className="therapy-add" onClick={addExam} disabled={!draft.trim()}>+ Aggiungi</button></div>
+    {pending.length ? <div className="planned-exams-list">{pending.map(item=><div className="planned-exam-row" key={item.id}>
+      <input aria-label="Modifica esame da effettuare" value={item.name || ''} onChange={e=>renameExam(item.id,e.target.value)} />
+      <button type="button" className="planned-exam-remove" title="Rimuovi esame" aria-label="Rimuovi esame" onClick={()=>removeExam(item.id)}>×</button>
+      <button type="button" className="planned-exam-complete" onClick={()=>completeExam(item)} disabled={busy || !item.name?.trim()}><Check size={14}/> Conferma esecuzione</button>
+    </div>)}</div> : <p className="planned-exams-empty">Nessun esame in attesa.</p>}
+    <div className="therapy-chart-footer"><span>{message}</span><button type="button" className="primary" onClick={saveExams} disabled={busy}>{busy?'Salvataggio…':'Salva esami'}</button></div>
+    <div className="planned-exams-history">
+      <h4>Procedure effettuate</h4>
+      {completed.length ? <div className="planned-exams-list">{completed.map(item=><article className="planned-exam-completed" key={item.id}>
+        <strong>{item.name}</strong>
+        <small>{item.completed_at ? new Date(item.completed_at).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'}) : ''}{item.completed_by ? ' · Eseguito da: ' + item.completed_by : ''}</small>
+      </article>)}</div> : <p className="planned-exams-empty">Nessuna procedura ancora confermata.</p>}
+    </div>
+  </section>;
+}
+
+function PlannedExamsSummary({ patient }) {
+  const pending = (Array.isArray(patient.planned_exams) ? patient.planned_exams : [])
+    .filter(item => item.status !== 'completed' && String(item.name || '').trim());
+  if (!pending.length) return null;
+  return <section className="planned-exams-summary" aria-label="Esami da effettuare">
+    <strong>Esami da effettuare</strong>
+    <ul>{pending.map(item=><li key={item.id}>{item.name}</li>)}</ul>
+  </section>;
+}
+
 function App() {
   const [session, setSession] = useState(null);
   const [email, setEmail] = useState('');
@@ -617,7 +706,7 @@ function App() {
       <section className="toolbar"><div className="tabs"><button className={activeTab==='active'?'active':''} onClick={()=>setActiveTab('active')}>Ricoverati</button><button className={activeTab==='discharged'?'active':''} onClick={()=>setActiveTab('discharged')}>Storico dimessi</button></div><button className="primary add" onClick={openNewPatient}><Plus size={18}/> Nuovo paziente</button></section>
       <div className="search"><Search size={18}/><input placeholder="Cerca animale, proprietario o specie…" value={search} onChange={e=>setSearch(e.target.value)}/></div>
       {error && <div className="error-banner">{error}<button onClick={()=>setError('')}><X size={16}/></button></div>}{notice && <div className="notice-banner">{notice}<button onClick={()=>setNotice('')}><X size={16}/></button></div>}
-      {visible.length===0 ? <div className="empty"><PawPrint size={30}/><h3>Nessun paziente {activeTab==='active'?'ricoverato':'nello storico'}</h3><p>{activeTab==='active'?'Aggiungi il primo paziente per iniziare le consegne.':'Le dimissioni compariranno qui.'}</p></div> : <div className="patient-list">{visible.map(p=><article className="patient-card" key={p.id}><div className="patient-head"><PatientAvatar photoPath={p.photo_path}/><div className="patient-title"><h2>{p.animal_name}</h2><p>{[p.species,p.sex,p.age].filter(Boolean).join(' · ') || 'Dati non specificati'}</p><small>Proprietario: {p.owner_surname || '—'}</small>{p.box_number && <small className="patient-box-number"><strong>BOX</strong> {p.box_number}</small>}</div><div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}><button className="text-btn" type="button" onClick={()=>setSelectedPatientId(p.id)}>Apri cartella</button><button className="text-btn" onClick={()=>openEdit(p)}>Modifica</button></div></div>{p.anamnesis && <div className="anamnesis"><strong>Anamnesi</strong><p>{p.anamnesis}</p></div>}<TherapySummary patient={p}/>
+      {visible.length===0 ? <div className="empty"><PawPrint size={30}/><h3>Nessun paziente {activeTab==='active'?'ricoverato':'nello storico'}</h3><p>{activeTab==='active'?'Aggiungi il primo paziente per iniziare le consegne.':'Le dimissioni compariranno qui.'}</p></div> : <div className="patient-list">{visible.map(p=><article className="patient-card" key={p.id}><div className="patient-head"><PatientAvatar photoPath={p.photo_path}/><div className="patient-title"><h2>{p.animal_name}</h2><p>{[p.species,p.sex,p.age].filter(Boolean).join(' · ') || 'Dati non specificati'}</p><small>Proprietario: {p.owner_surname || '—'}</small>{p.box_number && <small className="patient-box-number"><strong>BOX</strong> {p.box_number}</small>}</div><div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}><button className="text-btn" type="button" onClick={()=>setSelectedPatientId(p.id)}>Apri cartella</button><button className="text-btn" onClick={()=>openEdit(p)}>Modifica</button></div></div>{p.anamnesis && <div className="anamnesis"><strong>Anamnesi</strong><p>{p.anamnesis}</p></div>}<TherapySummary patient={p}/><PlannedExamsSummary patient={p}/>
         <div className="updates"><div className="notes-tabs"><button className={notesTab==='general'?'active':''} onClick={()=>setNotesTab('general')}><ClipboardList size={15}/> Aggiornamenti</button><button className={notesTab==='nurse'?'active':''} onClick={()=>setNotesTab('nurse')}><Stethoscope size={15}/> Infermieristici</button></div>
           {notesTab==='general' ? <><div className="updates-title"><ClipboardList size={17}/><strong>Aggiornamenti</strong><span>{date.split('-').reverse().join('/')} · {shift}</span></div>{patientUpdates(p.id).map(u=><div className="update-entry" key={u.id} style={{display:'flex',alignItems:'center',gap:8}}><div style={{flex:1,minWidth:0}}>{u.update_text && <span>{u.update_text}</span>}{u.audio_path && <AudioUpdatePlayer audioPath={u.audio_path}/>}<small>{formatPersonName(u.author_label) || (u.author_id === session.user.id ? formatPersonName(session.user.email) : 'Personale')} · {new Date(u.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small></div><button type="button" className="icon-btn" title="Elimina aggiornamento" aria-label="Elimina aggiornamento" onClick={()=>deleteUpdate(u)} style={{color:'#a3483c',flexShrink:0}}><Trash2 size={16}/></button></div>)}<div className="update-input"><textarea placeholder="Scrivi un aggiornamento per questo turno…" value={updateText[p.id]||''} onChange={e=>setUpdateText(v=>({...v,[p.id]:e.target.value}))}/><button onClick={()=>addUpdate(p.id,'general')} disabled={!(updateText[p.id]||'').trim()}><Check size={17}/> Salva</button></div><div className="voice-update-controls" style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',marginTop:8}}><button style={{border:0,borderRadius:9,padding:'9px 12px',background:recordingPatientId===p.id?'#fae3e1':'#e4f0ed',color:recordingPatientId===p.id?'#a23c33':'#2d6c60',font:'700 12px DM Sans',display:'inline-flex',gap:6,alignItems:'center',cursor:'pointer'}} type="button" onClick={()=>recordingPatientId===p.id?stopVoiceUpdate():startVoiceUpdate(p.id)} disabled={audioBusy || (recordingPatientId!==null && recordingPatientId!==p.id)} className={recordingPatientId===p.id?'recording':''}>{recordingPatientId===p.id?<><Square size={15}/> Termina e salva audio</>:<><Mic size={16}/> Registra messaggio vocale</>}</button>{audioBusy && <small>Caricamento e salvataggio audio…</small>}{audioError && <small className="audio-error" style={{color:'#a3483c'}}>{audioError}<button style={{border:0,background:'transparent',color:'inherit'}} type="button" onClick={()=>setAudioError('')}>×</button></small>}</div></>
           : <><div className="updates-title"><Stethoscope size={17}/><strong>Note infermieristiche</strong><span>{date.split('-').reverse().join('/')} · {shift}</span></div>{patientNurseUpdates(p.id).map(u=><div className="nurse-entry" key={u.id} style={{display:'flex',alignItems:'center',gap:8}}><div style={{flex:1,minWidth:0}}><div>{u.note_text}</div><small>{formatPersonName(u.author_label) || 'Personale'} · {new Date(u.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small></div><button type="button" className="icon-btn" title="Elimina nota infermieristica" aria-label="Elimina nota infermieristica" onClick={()=>deleteNurseUpdate(u)} style={{color:'#a3483c',flexShrink:0}}><Trash2 size={16}/></button></div>)}<div className="update-input"><textarea placeholder="Annotazione infermieristica del turno…" value={nurseText[p.id]||''} onChange={e=>setNurseText(v=>({...v,[p.id]:e.target.value}))}/><button onClick={()=>addUpdate(p.id,'nurse')} disabled={!(nurseText[p.id]||'').trim()}><Check size={17}/> Salva</button></div></>}
@@ -626,7 +715,7 @@ function App() {
       </article>)}</div>}
       </>}
     </main>
-      {selectedPatientId && patients.some(p=>p.id===selectedPatientId) && <div className="modal-backdrop" onClick={e=>{if(e.target===e.currentTarget)setSelectedPatientId(null);}}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="patient-history-title" style={{maxHeight:"92vh",overflowY:"auto",width:"min(760px, 100%)"}}><div className="modal-head"><h2 id="patient-history-title">Cartella clinica · {patients.find(p=>p.id===selectedPatientId)?.animal_name}</h2><button type="button" className="icon-btn" aria-label="Chiudi cartella" onClick={()=>setSelectedPatientId(null)}><X size={19}/></button></div>{(() => { const p=patients.find(item=>item.id===selectedPatientId); const history=patientHistory(selectedPatientId); return <div style={{display:"grid",gap:14}}><div style={{display:"flex",gap:12,alignItems:"center"}}><PatientAvatar photoPath={p.photo_path}/><div><strong>{p.animal_name}</strong><div style={{fontSize:13,color:"var(--muted,#71808b)"}}>{[p.species,p.sex,p.age].filter(Boolean).join(" · ") || "Dati non specificati"}</div><div style={{fontSize:13}}>Proprietario: {p.owner_surname || "—"}{p.box_number ? " · BOX " + p.box_number : ""}</div></div></div>{p.anamnesis && <section className="anamnesis"><strong>Anamnesi / motivo del ricovero</strong><p>{p.anamnesis}</p></section>}<TherapyChart patient={p} onSaved={loadData}/><div><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap",marginBottom:10}}><h3 style={{margin:0}}>Diario clinico e infermieristico</h3><small>{history.length} {history.length===1?"registrazione":"registrazioni"}</small></div>{history.length===0 ? <div className="empty" style={{padding:20}}><ClipboardList size={26}/><p>Nessun aggiornamento registrato per questo paziente.</p></div> : <div style={{display:"grid",gap:10}}>{history.map(u=><article key={u.historyKind + "-" + u.id} className={u.historyKind==="Medico"?"update-entry":"nurse-entry"} style={{padding:12,borderRadius:10}}><div style={{display:"flex",justifyContent:"space-between",gap:8,alignItems:"center",flexWrap:"wrap",marginBottom:6}}><strong>{u.historyKind==="Medico"?"Aggiornamento medico":"Aggiornamento infermieristico"}</strong><small>{u.shift_date ? new Date(u.shift_date + "T12:00:00").toLocaleDateString("it-IT") : ""}{u.shift ? " · " + u.shift : ""} · {u.created_at ? new Date(u.created_at).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"}) : ""}</small></div>{u.historyText && <p style={{whiteSpace:"pre-wrap",margin:"4px 0 8px"}}>{u.historyText}</p>}{u.audio_path && <AudioUpdatePlayer audioPath={u.audio_path}/>}<small>Registrato da: {u.historyAuthor}</small></article>)}</div>}</div><div className="modal-actions"><button type="button" className="secondary" onClick={()=>{setSelectedPatientId(null);openEdit(p);}}>Modifica dati paziente</button><button type="button" className="primary" onClick={()=>setSelectedPatientId(null)}>Chiudi</button></div></div>; })()}</section></div>}
+      {selectedPatientId && patients.some(p=>p.id===selectedPatientId) && <div className="modal-backdrop" onClick={e=>{if(e.target===e.currentTarget)setSelectedPatientId(null);}}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="patient-history-title" style={{maxHeight:"92vh",overflowY:"auto",width:"min(760px, 100%)"}}><div className="modal-head"><h2 id="patient-history-title">Cartella clinica · {patients.find(p=>p.id===selectedPatientId)?.animal_name}</h2><button type="button" className="icon-btn" aria-label="Chiudi cartella" onClick={()=>setSelectedPatientId(null)}><X size={19}/></button></div>{(() => { const p=patients.find(item=>item.id===selectedPatientId); const history=patientHistory(selectedPatientId); return <div style={{display:"grid",gap:14}}><div style={{display:"flex",gap:12,alignItems:"center"}}><PatientAvatar photoPath={p.photo_path}/><div><strong>{p.animal_name}</strong><div style={{fontSize:13,color:"var(--muted,#71808b)"}}>{[p.species,p.sex,p.age].filter(Boolean).join(" · ") || "Dati non specificati"}</div><div style={{fontSize:13}}>Proprietario: {p.owner_surname || "—"}{p.box_number ? " · BOX " + p.box_number : ""}</div></div></div>{p.anamnesis && <section className="anamnesis"><strong>Anamnesi / motivo del ricovero</strong><p>{p.anamnesis}</p></section>}<TherapyChart patient={p} onSaved={loadData}/><PlannedExams patient={p} onSaved={loadData} operatorLabel={formatPersonName(session.user.email) || session.user.email}/><div><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap",marginBottom:10}}><h3 style={{margin:0}}>Diario clinico e infermieristico</h3><small>{history.length} {history.length===1?"registrazione":"registrazioni"}</small></div>{history.length===0 ? <div className="empty" style={{padding:20}}><ClipboardList size={26}/><p>Nessun aggiornamento registrato per questo paziente.</p></div> : <div style={{display:"grid",gap:10}}>{history.map(u=><article key={u.historyKind + "-" + u.id} className={u.historyKind==="Medico"?"update-entry":"nurse-entry"} style={{padding:12,borderRadius:10}}><div style={{display:"flex",justifyContent:"space-between",gap:8,alignItems:"center",flexWrap:"wrap",marginBottom:6}}><strong>{u.historyKind==="Medico"?"Aggiornamento medico":"Aggiornamento infermieristico"}</strong><small>{u.shift_date ? new Date(u.shift_date + "T12:00:00").toLocaleDateString("it-IT") : ""}{u.shift ? " · " + u.shift : ""} · {u.created_at ? new Date(u.created_at).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"}) : ""}</small></div>{u.historyText && <p style={{whiteSpace:"pre-wrap",margin:"4px 0 8px"}}>{u.historyText}</p>}{u.audio_path && <AudioUpdatePlayer audioPath={u.audio_path}/>}<small>Registrato da: {u.historyAuthor}</small></article>)}</div>}</div><div className="modal-actions"><button type="button" className="secondary" onClick={()=>{setSelectedPatientId(null);openEdit(p);}}>Modifica dati paziente</button><button type="button" className="primary" onClick={()=>setSelectedPatientId(null)}>Chiudi</button></div></div>; })()}</section></div>}
       {showForm && <div className="modal-backdrop" onClick={(e)=>{if(e.target===e.currentTarget){setShowForm(false);setEditing(null);setForm(blankForm());}}}>
         <section className="modal" role="dialog" aria-modal="true" aria-labelledby="patient-modal-title">
           <div className="modal-head"><h2 id="patient-modal-title">{editing ? 'Modifica paziente' : 'Nuovo paziente'}</h2><button type="button" className="icon-btn" aria-label="Chiudi" onClick={()=>{setShowForm(false);setEditing(null);setForm(blankForm());setPhotoFile(null);setPhotoPreview('');setRemovePhoto(false);}}><X size={19}/></button></div>

@@ -383,6 +383,7 @@ function App() {
   const [scheduleBusy, setScheduleBusy] = useState(false);
   const [scheduleEditDay, setScheduleEditDay] = useState(null);
   const [recordingPatientId, setRecordingPatientId] = useState(null);
+  const [recordingKind, setRecordingKind] = useState('general');
   const [audioBusy, setAudioBusy] = useState(false);
   const [audioError, setAudioError] = useState('');
   const recorderRef = useRef(null);
@@ -544,10 +545,14 @@ function App() {
     setError(''); setNotice('');
     const { error: deleteError } = await supabase.from('nurse_updates').delete().eq('id', update.id);
     if (deleteError) { setError(`Nota infermieristica non eliminata: ${deleteError.message}`); return; }
+    if (update.audio_path) {
+      const { error: audioDeleteError } = await supabase.storage.from('atheryon-updates-audio').remove([update.audio_path]);
+      if (audioDeleteError) setError(`Nota rimossa, ma il file audio non è stato eliminato dal deposito: ${audioDeleteError.message}`);
+    }
     setNotice('Nota infermieristica eliminata.');
     await loadData();
   }
-  async function startVoiceUpdate(patientId) {
+  async function startVoiceUpdate(patientId, kind='general') {
     setAudioError('');
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
       setAudioError('Registrazione audio non supportata da questo browser.'); return;
@@ -556,7 +561,7 @@ function App() {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const preferred = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(type => MediaRecorder.isTypeSupported(type));
       const recorder = preferred ? new MediaRecorder(stream, { mimeType: preferred }) : new MediaRecorder(stream);
-      recorderRef.current = recorder; audioChunksRef.current = []; setRecordingPatientId(patientId);
+      recorderRef.current = recorder; audioChunksRef.current = []; setRecordingPatientId(patientId); setRecordingKind(kind);
       recorder.ondataavailable = event => { if (event.data?.size) audioChunksRef.current.push(event.data); };
       recorder.onstop = async () => {
         stream.getTracks().forEach(track => track.stop());
@@ -567,12 +572,16 @@ function App() {
         setAudioBusy(true);
         try {
           const ext = (blob.type.includes('mp4') ? 'm4a' : 'webm');
-          const path = `${session.user.id}/${patientId}/${date}_${shift}_${Date.now()}.${ext}`;
+          const path = `${session.user.id}/${patientId}/${kind}_${date}_${shift}_${Date.now()}.${ext}`;
           const { error: uploadError } = await supabase.storage.from('atheryon-updates-audio').upload(path, blob, { contentType: blob.type || 'audio/webm', upsert: false });
           if (uploadError) throw uploadError;
-          const { error: insertError } = await supabase.from('patient_updates').insert({ patient_id: patientId, update_text: '', shift_date: date, shift, author_id: session.user.id, author_label: formatPersonName(session.user.email) || 'Personale', audio_path: path });
+          const targetTable = kind === 'nurse' ? 'nurse_updates' : 'patient_updates';
+          const payload = kind === 'nurse'
+            ? { patient_id: patientId, note_text: '', shift_date: date, shift, author_id: session.user.id, author_label: formatPersonName(session.user.email) || 'Infermiere', audio_path: path }
+            : { patient_id: patientId, update_text: '', shift_date: date, shift, author_id: session.user.id, author_label: formatPersonName(session.user.email) || 'Personale', audio_path: path };
+          const { error: insertError } = await supabase.from(targetTable).insert(payload);
           if (insertError) { await supabase.storage.from('atheryon-updates-audio').remove([path]); throw insertError; }
-          setNotice('Messaggio vocale salvato e inserito nel passaggio consegne.'); await loadData();
+          setNotice(kind === 'nurse' ? 'Messaggio vocale infermieristico salvato e inserito nel passaggio consegne.' : 'Messaggio vocale salvato e inserito nel passaggio consegne.'); await loadData();
         } catch (err) { setAudioError(err?.message || 'Errore nel salvataggio del messaggio vocale.'); }
         finally { setAudioBusy(false); }
       };
@@ -619,7 +628,7 @@ function App() {
   const handoverText = useMemo(() => previousDayHandover.map(({patient,med,nurse}) => {
     const lines = [`${patient.animal_name} (${[patient.species,patient.sex,patient.age].filter(Boolean).join(' · ')})`];
     med.forEach(u => lines.push(`Medico · ${u.shift || 'Turno'} · ${formatPersonName(u.author_label) || (u.author_id === session.user.id ? formatPersonName(session.user.email) : 'Personale')} · ${u.update_text || (u.audio_path ? 'Messaggio vocale allegato' : '')}`));
-    nurse.forEach(u => lines.push(`Infermieristico · ${u.shift || 'Turno'} · ${formatPersonName(u.author_label) || 'Personale'} · ${u.note_text}`));
+    nurse.forEach(u => lines.push(`Infermieristico · ${u.shift || 'Turno'} · ${formatPersonName(u.author_label) || 'Personale'} · ${u.note_text || (u.audio_path ? 'Messaggio vocale allegato' : '')}`));
     return lines.join('\n');
   }).join('\n\n'), [previousDayHandover]);
   async function copyHandover() {
@@ -773,7 +782,7 @@ function App() {
           {previousDayHandover.map(({patient,med,nurse}) => <article className="handover-patient" key={patient.id}>
             <strong>{patient.animal_name}</strong><small>{[patient.species,patient.sex,patient.age].filter(Boolean).join(' · ')}</small>
             {med.map(u=><div className="handover-note med" key={`med-${u.id}`}><small>Medico · {formatPersonName(u.author_label) || (u.author_id === session.user.id ? formatPersonName(session.user.email) : 'Personale')} · {new Date(u.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small>{u.update_text && <p>{u.update_text}</p>}{u.audio_path && <AudioUpdatePlayer audioPath={u.audio_path}/>}</div>)}
-            {nurse.map(u=><div className="handover-note nurse" key={`nurse-${u.id}`}><small>Infermieristico · {u.shift} · {formatPersonName(u.author_label) || 'Personale'} · {new Date(u.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small><p>{u.note_text}</p></div>)}
+            {nurse.map(u=><div className="handover-note nurse" key={`nurse-${u.id}`}><small>Infermieristico · {u.shift} · {formatPersonName(u.author_label) || 'Personale'} · {new Date(u.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small><p>{u.note_text && <p>{u.note_text}</p>}{u.audio_path && <AudioUpdatePlayer audioPath={u.audio_path}/>}</div>)}
           </article>)}
         </div>}
       </section>
@@ -783,7 +792,7 @@ function App() {
       {visible.length===0 ? <div className="empty"><PawPrint size={30}/><h3>Nessun paziente {activeTab==='active'?'ricoverato':'nello storico'}</h3><p>{activeTab==='active'?'Aggiungi il primo paziente per iniziare le consegne.':'Le dimissioni compariranno qui.'}</p></div> : <div className="patient-list">{visible.map(p=><article className="patient-card" key={p.id}><div className="patient-head"><PatientAvatar photoPath={p.photo_path}/><div className="patient-info"><div className="patient-title"><h2>{p.animal_name}</h2><p>{[p.species,p.sex,p.age].filter(Boolean).join(' · ') || 'Dati non specificati'}</p><div className="patient-meta-row"><small>Proprietario: {p.owner_surname || '—'}</small>{p.box_number && <small className="patient-box-number"><strong>BOX</strong> {p.box_number}</small>}{p.referring_doctor && <small className="patient-doctor-reference"><strong>Medico di riferimento</strong> {p.referring_doctor}</small>}</div></div><div className="patient-actions"><button className="text-btn" type="button" onClick={()=>setSelectedPatientId(p.id)}>Apri cartella</button><button className="text-btn" onClick={()=>openEdit(p)}>Modifica</button></div></div></div>{p.anamnesis && <div className="anamnesis"><strong>Anamnesi</strong><p>{p.anamnesis}</p></div>}<TherapySummary patient={p}/><PlannedExamsSummary patient={p}/><FluidTherapySummary patient={p}/>
         <div className="updates"><div className="notes-tabs"><button className={notesTab==='general'?'active':''} onClick={()=>setNotesTab('general')}><ClipboardList size={15}/> Aggiornamenti</button><button className={notesTab==='nurse'?'active':''} onClick={()=>setNotesTab('nurse')}><Stethoscope size={15}/> Infermieristici</button></div>
           {notesTab==='general' ? <><div className="updates-title"><ClipboardList size={17}/><strong>Aggiornamenti</strong><span>{date.split('-').reverse().join('/')} · {shift}</span></div>{patientUpdates(p.id).map(u=><div className="update-entry" key={u.id} style={{display:'flex',alignItems:'center',gap:8}}><div style={{flex:1,minWidth:0}}>{u.update_text && <span>{u.update_text}</span>}{u.audio_path && <AudioUpdatePlayer audioPath={u.audio_path}/>}<small>{formatPersonName(u.author_label) || (u.author_id === session.user.id ? formatPersonName(session.user.email) : 'Personale')} · {new Date(u.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small></div><button type="button" className="icon-btn" title="Elimina aggiornamento" aria-label="Elimina aggiornamento" onClick={()=>deleteUpdate(u)} style={{color:'#a3483c',flexShrink:0}}><Trash2 size={16}/></button></div>)}<div className="update-input"><textarea placeholder="Scrivi un aggiornamento per questo turno…" value={updateText[p.id]||''} onChange={e=>setUpdateText(v=>({...v,[p.id]:e.target.value}))}/><button onClick={()=>addUpdate(p.id,'general')} disabled={!(updateText[p.id]||'').trim()}><Check size={17}/> Salva</button></div><div className="voice-update-controls" style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',marginTop:8}}><button style={{border:0,borderRadius:9,padding:'9px 12px',background:recordingPatientId===p.id?'#fae3e1':'#e4f0ed',color:recordingPatientId===p.id?'#a23c33':'#2d6c60',font:'700 12px DM Sans',display:'inline-flex',gap:6,alignItems:'center',cursor:'pointer'}} type="button" onClick={()=>recordingPatientId===p.id?stopVoiceUpdate():startVoiceUpdate(p.id)} disabled={audioBusy || (recordingPatientId!==null && recordingPatientId!==p.id)} className={recordingPatientId===p.id?'recording':''}>{recordingPatientId===p.id?<><Square size={15}/> Termina e salva audio</>:<><Mic size={16}/> Registra messaggio vocale</>}</button>{audioBusy && <small>Caricamento e salvataggio audio…</small>}{audioError && <small className="audio-error" style={{color:'#a3483c'}}>{audioError}<button style={{border:0,background:'transparent',color:'inherit'}} type="button" onClick={()=>setAudioError('')}>×</button></small>}</div></>
-          : <><div className="updates-title"><Stethoscope size={17}/><strong>Note infermieristiche</strong><span>{date.split('-').reverse().join('/')} · {shift}</span></div>{patientNurseUpdates(p.id).map(u=><div className="nurse-entry" key={u.id} style={{display:'flex',alignItems:'center',gap:8}}><div style={{flex:1,minWidth:0}}><div>{u.note_text}</div><small>{formatPersonName(u.author_label) || 'Personale'} · {new Date(u.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small></div><button type="button" className="icon-btn" title="Elimina nota infermieristica" aria-label="Elimina nota infermieristica" onClick={()=>deleteNurseUpdate(u)} style={{color:'#a3483c',flexShrink:0}}><Trash2 size={16}/></button></div>)}<div className="update-input"><textarea placeholder="Annotazione infermieristica del turno…" value={nurseText[p.id]||''} onChange={e=>setNurseText(v=>({...v,[p.id]:e.target.value}))}/><button onClick={()=>addUpdate(p.id,'nurse')} disabled={!(nurseText[p.id]||'').trim()}><Check size={17}/> Salva</button></div></>}
+          : <><div className="updates-title"><Stethoscope size={17}/><strong>Note infermieristiche</strong><span>{date.split('-').reverse().join('/')} · {shift}</span></div>{patientNurseUpdates(p.id).map(u=><div className="nurse-entry" key={u.id} style={{display:'flex',alignItems:'center',gap:8}}><div style={{flex:1,minWidth:0}}><div>{u.note_text}</div>{u.audio_path && <AudioUpdatePlayer audioPath={u.audio_path}/>}<small>{formatPersonName(u.author_label) || 'Personale'} · {new Date(u.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small></div><button type="button" className="icon-btn" title="Elimina nota infermieristica" aria-label="Elimina nota infermieristica" onClick={()=>deleteNurseUpdate(u)} style={{color:'#a3483c',flexShrink:0}}><Trash2 size={16}/></button></div>)}<div className="update-input"><textarea placeholder="Annotazione infermieristica del turno…" value={nurseText[p.id]||''} onChange={e=>setNurseText(v=>({...v,[p.id]:e.target.value}))}/><button onClick={()=>addUpdate(p.id,'nurse')} disabled={!(nurseText[p.id]||'').trim()}><Check size={17}/> Salva</button></div><div className="voice-update-controls" style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',marginTop:8}}><button style={{border:0,borderRadius:9,padding:'9px 12px',background:recordingPatientId===p.id && recordingKind==='nurse'?'#fae3e1':'#e4f0ed',color:recordingPatientId===p.id && recordingKind==='nurse'?'#a23c33':'#2d6c60',font:'700 12px DM Sans',display:'inline-flex',gap:6,alignItems:'center',cursor:'pointer'}} type="button" onClick={()=>recordingPatientId===p.id && recordingKind==='nurse'?stopVoiceUpdate():startVoiceUpdate(p.id,'nurse')} disabled={audioBusy || (recordingPatientId!==null && (recordingPatientId!==p.id || recordingKind!=='nurse'))} className={recordingPatientId===p.id && recordingKind==='nurse'?'recording':''}>{recordingPatientId===p.id && recordingKind==='nurse'?<><Square size={15}/> Termina e salva audio</>:<><Mic size={16}/> Registra audio infermieristico</>}</button>{audioBusy && <small>Caricamento e salvataggio audio…</small>}{audioError && <small className="audio-error" style={{color:'#a3483c'}}>{audioError}<button style={{border:0,background:'transparent',color:'inherit'}} type="button" onClick={()=>setAudioError('')}>×</button></small>}</div></>}
         </div>
         <div className="card-footer actions-footer">{activeTab==='active' && <button className="discharge" onClick={()=>discharge(p)}>Registra dimissione</button>}<button className="delete-patient" onClick={()=>deletePatient(p)}><Trash2 size={15}/> Elimina ricoverato</button></div>
       </article>)}</div>}

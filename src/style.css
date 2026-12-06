@@ -605,3 +605,14 @@ html,body{background:#e8eee5;color:var(--holiday-ink)}
   .therapy-table .therapy-drug-head{width:170px}
   .therapy-chart-footer{align-items:flex-start;flex-wrap:wrap}
 }
+
+
+/* Riepilogo terapie compatto nella Home: lo scorrimento resta confinato al riquadro */
+.therapy-summary{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden;margin-top:10px;padding:9px 10px;border:1px solid #d5dfd0;border-radius:10px;background:#f8faf4}
+.therapy-summary>strong{display:block;margin-bottom:7px;color:#285b46;font:700 12px Manrope,sans-serif}
+.therapy-summary-scroll{display:block;width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;border:1px solid #dce3d8;border-radius:7px;background:#fff;-webkit-overflow-scrolling:touch}
+.therapy-summary-table{width:100%;min-width:650px;table-layout:fixed;border-collapse:collapse;font-size:10px}
+.therapy-summary-table th,.therapy-summary-table td{height:25px;padding:3px 2px;border:1px solid #e0e7dc;text-align:center;white-space:nowrap;color:#3e5546}
+.therapy-summary-table thead th{height:26px;background:#e8eee2;font-weight:700}
+.therapy-summary-table th:first-child{width:165px;text-align:left;padding-left:7px;white-space:normal;font-weight:700;background:#f0f4e9}
+@media(max-width:600px){.therapy-summary{padding:8px}.therapy-summary-table{min-width:620px;font-size:9px}.therapy-summary-table th:first-child{width:145px}}

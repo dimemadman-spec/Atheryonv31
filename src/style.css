@@ -690,3 +690,15 @@ html,body{background:#e8eee5;color:var(--holiday-ink)}
 .patient-title > small:not(.patient-box-number){display:block;margin-top:5px;line-height:1.35;overflow-wrap:anywhere}
 .patient-title > .patient-box-number{display:inline-flex;align-items:center;gap:5px;margin-top:5px;padding:3px 8px;border:1px solid #d3e2d2;border-radius:7px;background:#edf4e9;color:#456b54;font-size:11px;line-height:1.3}
 .patient-title > .patient-box-number strong{font-size:10px;letter-spacing:.5px;color:#285b46}
+
+
+/* Scheda paziente: dati in orizzontale, azioni sotto e anamnesi a seguire */
+.patient-head{align-items:flex-start}
+.patient-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+.patient-info .patient-title{width:100%;flex:none}
+.patient-meta-row{display:flex;align-items:center;flex-wrap:wrap;column-gap:18px;row-gap:5px;margin-top:7px;min-width:0}
+.patient-meta-row > small{display:inline-flex;align-items:center;min-width:0;margin:0;line-height:1.35;overflow-wrap:anywhere}
+.patient-meta-row > .patient-box-number{margin:0;padding:3px 8px;white-space:nowrap}
+.patient-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:-8px}
+.patient-actions .text-btn{padding:5px 8px}
+@media(max-width:600px){.patient-head{align-items:flex-start;gap:10px}.patient-info{gap:5px}.patient-meta-row{column-gap:12px;row-gap:4px}.patient-actions{gap:4px}}

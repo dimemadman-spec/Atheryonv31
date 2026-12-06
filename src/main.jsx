@@ -159,21 +159,24 @@ function TherapyChart({ patient, onSaved }) {
 }
 
 function TherapySummary({ patient }) {
+  // Ogni farmaco mostra esclusivamente i propri orari selezionati: nessuna cella vuota.
   const rows = (Array.isArray(patient.therapy_chart) ? patient.therapy_chart : [])
-    .filter(row => String(row.medication || '').trim() || (Array.isArray(row.marks) && row.marks.length));
-  // Nella Home mostra solo le colonne degli orari effettivamente selezionati e salvati.
-  const markedHours = therapyHours.filter(hour =>
-    rows.some(row => Array.isArray(row.marks) && row.marks.includes(hour))
-  );
-  if (!rows.length || !markedHours.length) return null;
+    .map(row => ({
+      ...row,
+      selectedHours: therapyHours.filter(hour =>
+        Array.isArray(row.marks) && row.marks.includes(hour)
+      )
+    }))
+    .filter(row => String(row.medication || '').trim() && row.selectedHours.length > 0);
+  if (!rows.length) return null;
   return <section className="therapy-summary" aria-label="Riepilogo terapie">
     <strong>Terapie programmate</strong>
     <div className="therapy-summary-scroll">
       <table className="therapy-summary-table">
-        <thead><tr><th>Farmaco / terapia</th>{markedHours.map(hour=><th key={hour}>{hour}</th>)}</tr></thead>
+        <thead><tr><th>Farmaco / terapia</th><th>Orari da effettuare</th></tr></thead>
         <tbody>{rows.map((row,index)=><tr key={row.id || index}>
-          <th scope="row">{row.medication || '—'}</th>
-          {markedHours.map(hour=><td key={hour}>{(row.marks || []).includes(hour) ? '×' : ''}</td>)}
+          <th scope="row">{row.medication}</th>
+          <td className="therapy-summary-hours">{row.selectedHours.join(' · ')}</td>
         </tr>)}</tbody>
       </table>
     </div>

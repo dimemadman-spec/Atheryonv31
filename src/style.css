@@ -768,48 +768,18 @@ html,body{background:#e8eee5;color:var(--holiday-ink)}
 
 
 
-/* Piccole decorazioni natalizie visibili, posizionate negli angoli liberi */
+/* Unico dettaglio natalizio: alberello nell'intestazione */
 .topbar{position:relative}
 .topbar::after{
-  content:"🎄  ✨  🔴";
+  content:"🎄";
   position:absolute;
   right:64px;
   top:50%;
   transform:translateY(-50%);
-  font-size:17px;
-  line-height:1;
-  letter-spacing:2px;
-  pointer-events:none;
-}
-.patient-card{position:relative}
-.patient-card::before{
-  content:"🔴";
-  position:absolute;
-  top:7px;
-  right:9px;
-  font-size:13px;
-  line-height:1;
-  pointer-events:none;
-  opacity:.9;
-}
-.patient-card::after{
-  content:"🟡";
-  position:absolute;
-  top:25px;
-  right:9px;
-  font-size:11px;
-  line-height:1;
-  pointer-events:none;
-  opacity:.9;
-}
-.footer::after{
-  content:"  🎄  ✨";
-  font-size:13px;
+  font-size:18px;
   line-height:1;
   pointer-events:none;
 }
 @media(max-width:600px){
-  .topbar::after{right:54px;font-size:14px;letter-spacing:1px}
-  .patient-card::before{top:7px;right:7px;font-size:11px}
-  .patient-card::after{top:22px;right:7px;font-size:10px}
+  .topbar::after{right:54px;font-size:16px}
 }

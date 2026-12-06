@@ -623,3 +623,18 @@ html,body{background:#e8eee5;color:var(--holiday-ink)}
 .therapy-summary-table th:first-child{width:42%;min-width:0}
 .therapy-summary-table .therapy-summary-hours{text-align:left;padding:6px 9px;white-space:normal;font-weight:700;letter-spacing:.2px}
 @media(max-width:600px){.therapy-summary-table{min-width:0;font-size:10px}.therapy-summary-table th:first-child{width:42%}}
+
+
+/* Fix definitivo: il riepilogo terapie non deve allargare le schede su smartphone */
+.patient-list{grid-template-columns:minmax(0,1fr);min-width:0;width:100%;max-width:100%}
+.patient-card{min-width:0;width:100%;max-width:100%}
+.therapy-summary{display:block;min-width:0;width:100%;max-width:100%;box-sizing:border-box;overflow:hidden}
+.therapy-summary-scroll{min-width:0;width:100%;max-width:100%;overflow-x:hidden;overflow-y:hidden;box-sizing:border-box}
+.therapy-summary-table{display:table;width:100%;min-width:0;max-width:100%;table-layout:fixed;border-collapse:collapse;box-sizing:border-box}
+.therapy-summary-table th,.therapy-summary-table td{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+.therapy-summary-table th:first-child{width:42%;min-width:0;overflow-wrap:anywhere}
+.therapy-summary-table .therapy-summary-hours{width:58%;min-width:0;text-align:left;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:600px){
+  .patient-list,.patient-card,.therapy-summary,.therapy-summary-scroll,.therapy-summary-table{min-width:0;max-width:100%}
+  .therapy-summary-table{width:100%;table-layout:fixed}
+}

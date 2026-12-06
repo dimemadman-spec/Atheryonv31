@@ -669,3 +669,10 @@ html,body{background:#e8eee5;color:var(--holiday-ink)}
  .planned-exam-complete{font-size:10px}
  .planned-exams-summary{padding:8px}
 }
+
+
+/* Eliminazione esplicita delle procedure già completate */
+.planned-exam-completed{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.planned-exam-completed-info{display:grid;gap:4px;min-width:0;flex:1}
+.planned-exam-delete-completed{flex:0 0 auto;border:1px solid #e1c4c0;border-radius:7px;padding:6px 9px;background:#fff3f0;color:#a3483c;font:700 11px 'DM Sans';cursor:pointer}
+.planned-exam-delete-completed:disabled{opacity:.5;cursor:default}

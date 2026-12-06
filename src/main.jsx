@@ -243,6 +243,11 @@ function PlannedExams({ patient, onSaved, operatorLabel }) {
     setItems(current => current.filter(item => item.id !== id));
   }
 
+  async function removeCompletedExam(item) {
+    if (!window.confirm(`Vuoi eliminare definitivamente "${item.name}" dallo storico delle procedure effettuate?`)) return;
+    await persist(items.filter(current => current.id !== item.id), 'Procedura eliminata dallo storico.');
+  }
+
   return <section className="planned-exams">
     <div className="planned-exams-heading"><div><h3>Esami da effettuare</h3><small>Inserisci gli esami o le procedure previste per il paziente.</small></div></div>
     <div className="planned-exams-add"><input value={draft} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();addExam();}}} placeholder="Nome esame / procedura" aria-label="Nome esame o procedura"/><button type="button" className="therapy-add" onClick={addExam} disabled={!draft.trim()}>+ Aggiungi</button></div>
@@ -255,8 +260,9 @@ function PlannedExams({ patient, onSaved, operatorLabel }) {
     <div className="planned-exams-history">
       <h4>Procedure effettuate</h4>
       {completed.length ? <div className="planned-exams-list">{completed.map(item=><article className="planned-exam-completed" key={item.id}>
-        <strong>{item.name}</strong>
-        <small>{item.completed_at ? new Date(item.completed_at).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'}) : ''}{item.completed_by ? ' · Eseguito da: ' + item.completed_by : ''}</small>
+        <div className="planned-exam-completed-info"><strong>{item.name}</strong>
+        <small>{item.completed_at ? new Date(item.completed_at).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'}) : ''}{item.completed_by ? ' · Eseguito da: ' + item.completed_by : ''}</small></div>
+        <button type="button" className="planned-exam-delete-completed" onClick={()=>removeCompletedExam(item)} disabled={busy} title="Elimina procedura dallo storico" aria-label={`Elimina ${item.name} dallo storico`}>Elimina</button>
       </article>)}</div> : <p className="planned-exams-empty">Nessuna procedura ancora confermata.</p>}
     </div>
   </section>;

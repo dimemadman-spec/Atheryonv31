@@ -189,6 +189,7 @@ function PlannedExams({ patient, onSaved, operatorLabel }) {
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [deleteConfirmId, setDeleteConfirmId] = useState(null);
   const pending = items.filter(item => item.status !== 'completed');
   const completed = items.filter(item => item.status === 'completed').sort((a,b) => new Date(b.completed_at || 0) - new Date(a.completed_at || 0));
 
@@ -244,8 +245,9 @@ function PlannedExams({ patient, onSaved, operatorLabel }) {
   }
 
   async function removeCompletedExam(item) {
-    if (!window.confirm(`Vuoi eliminare definitivamente "${item.name}" dallo storico delle procedure effettuate?`)) return;
-    await persist(items.filter(current => current.id !== item.id), 'Procedura eliminata dallo storico.');
+    const nextItems = items.filter(current => current.id !== item.id);
+    await persist(nextItems, 'Procedura eliminata dallo storico.');
+    setDeleteConfirmId(null);
   }
 
   return <section className="planned-exams">
@@ -262,7 +264,10 @@ function PlannedExams({ patient, onSaved, operatorLabel }) {
       {completed.length ? <div className="planned-exams-list">{completed.map(item=><article className="planned-exam-completed" key={item.id}>
         <div className="planned-exam-completed-info"><strong>{item.name}</strong>
         <small>{item.completed_at ? new Date(item.completed_at).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'}) : ''}{item.completed_by ? ' · Eseguito da: ' + item.completed_by : ''}</small></div>
-        <button type="button" className="planned-exam-delete-completed" onClick={()=>removeCompletedExam(item)} disabled={busy} title="Elimina procedura dallo storico" aria-label={`Elimina ${item.name} dallo storico`}>Elimina</button>
+        {deleteConfirmId === item.id ? <div className="planned-exam-delete-actions">
+          <button type="button" className="planned-exam-delete-confirm" onClick={()=>removeCompletedExam(item)} disabled={busy}>{busy?'Eliminazione…':'Conferma eliminazione'}</button>
+          <button type="button" className="planned-exam-delete-cancel" onClick={()=>setDeleteConfirmId(null)} disabled={busy}>Annulla</button>
+        </div> : <button type="button" className="planned-exam-delete-completed" onClick={()=>setDeleteConfirmId(item.id)} disabled={busy} title="Elimina procedura dallo storico" aria-label={`Elimina ${item.name} dallo storico`}>Elimina</button>}
       </article>)}</div> : <p className="planned-exams-empty">Nessuna procedura ancora confermata.</p>}
     </div>
   </section>;

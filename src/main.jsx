@@ -803,7 +803,8 @@ function App() {
               </div>
             </div>
             <label>Nome animale<input autoFocus required value={form.animal_name} onChange={e=>setForm(v=>({...v,animal_name:e.target.value}))} placeholder="Nome del paziente"/></label>
-            <label>Proprietario<input value={form.owner_surname} onChange={e=>setForm(v=>({...v,owner_surname:e.target.value}))} placeholder="Nome / cognome proprietario"/></label>\n            <label>BOX<input type="text" value={form.box_number} onChange={e=>setForm(v=>({...v,box_number:e.target.value}))} placeholder="Numero del box" maxLength={30}/></label>
+            <label>Proprietario<input value={form.owner_surname} onChange={e=>setForm(v=>({...v,owner_surname:e.target.value}))} placeholder="Nome / cognome proprietario"/></label>
+            <label>BOX<input type="text" value={form.box_number} onChange={e=>setForm(v=>({...v,box_number:e.target.value}))} placeholder="Numero del box" maxLength={30}/></label>
             <label>Medico di riferimento<input type="text" value={form.referring_doctor} onChange={e=>setForm(v=>({...v,referring_doctor:e.target.value}))} placeholder="Nome del medico referente" maxLength={100}/></label>
             <div className="two-col"><label>Specie<input value={form.species} onChange={e=>setForm(v=>({...v,species:e.target.value}))} placeholder="Es. cane, gatto"/></label><label>Sesso<input value={form.sex} onChange={e=>setForm(v=>({...v,sex:e.target.value}))} placeholder="M / F"/></label></div>
             <label>Età<input value={form.age} onChange={e=>setForm(v=>({...v,age:e.target.value}))} placeholder="Età"/></label>

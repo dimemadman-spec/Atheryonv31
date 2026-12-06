@@ -638,3 +638,34 @@ html,body{background:#e8eee5;color:var(--holiday-ink)}
   .patient-list,.patient-card,.therapy-summary,.therapy-summary-scroll,.therapy-summary-table{min-width:0;max-width:100%}
   .therapy-summary-table{width:100%;table-layout:fixed}
 }
+
+
+/* Esami e procedure del paziente: editor cartella e riepilogo Home */
+.planned-exams{min-width:0;width:100%;border:1px solid #cbd9c8;border-radius:12px;padding:12px;background:#f4f6ed;box-sizing:border-box}
+.planned-exams-heading h3{margin:0 0 3px;color:#285b46;font:700 16px Manrope,sans-serif}
+.planned-exams-heading small{display:block;color:#68776c;font-size:11px;line-height:1.4}
+.planned-exams-add{display:flex;gap:7px;min-width:0;margin:10px 0}
+.planned-exams-add input,.planned-exam-row>input{flex:1;min-width:0;width:100%;border:1px solid #d7dfd2;border-radius:7px;padding:9px;background:#fffef9;color:#293b32;font:13px 'DM Sans';outline-color:#80aa8d}
+.planned-exams-list{display:grid;gap:7px;min-width:0}
+.planned-exam-row{display:grid;grid-template-columns:minmax(0,1fr) 28px;gap:6px;align-items:center;padding:8px;border:1px solid #dce5d7;border-radius:8px;background:#fbfcf6;min-width:0}
+.planned-exam-row>input{grid-column:1;grid-row:1}
+.planned-exam-remove{grid-column:2;grid-row:1;width:28px;height:30px;border:0;border-radius:6px;background:#f2e3df;color:#a63f4b;font-size:19px;cursor:pointer}
+.planned-exam-complete{grid-column:1/-1;justify-self:start;display:inline-flex;align-items:center;gap:5px;border:1px solid #b8cdb7;border-radius:7px;padding:7px 9px;background:#e1ebdf;color:#285b46;font:700 11px 'DM Sans';cursor:pointer}
+.planned-exam-complete:disabled{opacity:.5;cursor:default}
+.planned-exams-empty{margin:9px 0;color:#718078;font-size:12px}
+.planned-exams-history{margin-top:14px;padding-top:12px;border-top:1px solid #d7e1d2}
+.planned-exams-history h4{margin:0 0 8px;color:#285b46;font:700 13px Manrope,sans-serif}
+.planned-exam-completed{display:grid;gap:4px;padding:9px 10px;border-left:3px solid #548a72;border-radius:7px;background:#e8f2e5;color:#314b39;min-width:0}
+.planned-exam-completed strong{font-size:12px;overflow-wrap:anywhere}
+.planned-exam-completed small{font-size:10px;color:#687b6b;overflow-wrap:anywhere}
+.planned-exams-summary{display:block;min-width:0;max-width:100%;width:100%;box-sizing:border-box;overflow:hidden;margin-top:10px;padding:9px 10px;border:1px solid #d5dfd0;border-radius:10px;background:#f8faf4}
+.planned-exams-summary>strong{display:block;margin-bottom:6px;color:#285b46;font:700 12px Manrope,sans-serif}
+.planned-exams-summary ul{margin:0;padding-left:17px;color:#3e5546;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+@media(max-width:600px){
+ .planned-exams{padding:9px}
+ .planned-exams-add{align-items:stretch}
+ .planned-exams-add input{font-size:12px}
+ .planned-exam-row{grid-template-columns:minmax(0,1fr) 26px}
+ .planned-exam-complete{font-size:10px}
+ .planned-exams-summary{padding:8px}
+}

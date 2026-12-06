@@ -754,3 +754,14 @@ html,body{background:#e8eee5;color:var(--holiday-ink)}
   font-size:10px;
   font-weight:700;
 }
+
+
+/* Medico di riferimento: separazione visibile tra etichetta e nome, nome in nero */
+.patient-meta-row > .patient-doctor-reference{
+  color:#111!important;
+  column-gap:8px;
+}
+.patient-meta-row > .patient-doctor-reference strong{
+  color:#68776c!important;
+  margin-right:3px;
+}

@@ -115,16 +115,53 @@ async function compressPatientPhoto(file) {
 function AudioUpdatePlayer({ audioPath }) {
   const [url, setUrl] = useState('');
   const [audioError, setAudioError] = useState('');
+  const [loading, setLoading] = useState(false);
+  async function loadAudio() {
+    if (!audioPath || !supabase) {
+      setAudioError('Collegamento audio non disponibile.');
+      return;
+    }
+    setLoading(true);
+    setAudioError('');
+    setUrl('');
+    try {
+      const { data, error } = await supabase.storage.from('atheryon-updates-audio').createSignedUrl(audioPath, 60 * 60);
+      if (error) throw error;
+      if (!data?.signedUrl) throw new Error('Supabase non ha restituito il collegamento audio.');
+      setUrl(data.signedUrl);
+    } catch (err) {
+      setAudioError(err?.message || 'Impossibile caricare il messaggio vocale.');
+    } finally {
+      setLoading(false);
+    }
+  }
   useEffect(() => {
-    let alive = true;
-    if (!audioPath || !supabase) return;
-    supabase.storage.from('atheryon-updates-audio').createSignedUrl(audioPath, 60 * 60)
-      .then(({ data, error }) => { if (!alive) return; if (error) setAudioError(error.message); else setUrl(data?.signedUrl || ''); });
-    return () => { alive = false; };
+    let active = true;
+    setUrl('');
+    setAudioError('');
+    if (audioPath && supabase) {
+      setLoading(true);
+      supabase.storage.from('atheryon-updates-audio').createSignedUrl(audioPath, 60 * 60)
+        .then(({ data, error }) => {
+          if (!active) return;
+          if (error) setAudioError(error.message);
+          else if (data?.signedUrl) setUrl(data.signedUrl);
+          else setAudioError('Supabase non ha restituito il collegamento audio.');
+        })
+        .catch(err => { if (active) setAudioError(err?.message || 'Impossibile caricare il messaggio vocale.'); })
+        .finally(() => { if (active) setLoading(false); });
+    } else {
+      setLoading(false);
+      if (audioPath) setAudioError('Servizio audio non disponibile.');
+    }
+    return () => { active = false; };
   }, [audioPath]);
-  if (audioError) return <small className="audio-error" style={{color:'#a3483c'}}>Audio non disponibile: {audioError}</small>;
-  if (!url) return <small className="audio-loading" style={{color:'#71808b'}}>Caricamento messaggio vocale…</small>;
-  return <audio controls preload="none" src={url} className="update-audio" style={{width:'100%',maxWidth:420,marginTop:5}} />;
+  if (url) return <audio controls preload="metadata" src={url} className="update-audio" style={{display:'block',width:'100%',maxWidth:420,minHeight:40,marginTop:8}} />;
+  if (loading) return <small className="audio-loading" style={{display:'block',color:'#71808b',marginTop:6}}>Caricamento messaggio vocale…</small>;
+  return <div className="audio-error" style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',marginTop:6}}>
+    <small style={{color:'#a3483c'}}>Audio non caricato: {audioError || 'problema temporaneo di collegamento.'}</small>
+    <button type="button" onClick={loadAudio} disabled={loading} style={{border:0,borderRadius:7,padding:'6px 10px',background:'#e4f0ed',color:'#245f54',fontWeight:700,cursor:'pointer'}}>Riprova audio</button>
+  </div>;
 }
 
 

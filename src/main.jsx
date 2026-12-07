@@ -394,6 +394,7 @@ function App() {
   const [updates, setUpdates] = useState([]);
   const [nurseUpdates, setNurseUpdates] = useState([]);
   const [date, setDate] = useState(getOperationalDate);
+  const [calendarOperationalDate, setCalendarOperationalDate] = useState(getOperationalDate);
   const [calendarView, setCalendarView] = useState(true);
   const todayRowRef = useRef(null);
   const [shift, setShift] = useState(getAutomaticShift);
@@ -474,6 +475,7 @@ function App() {
       if (currentOperationalDate !== automaticDateRef.current) {
         automaticDateRef.current = currentOperationalDate;
         setDate(currentOperationalDate);
+        setCalendarOperationalDate(currentOperationalDate);
       }
     };
     const timer = setInterval(syncAutomaticShift, 30 * 1000);
@@ -722,13 +724,13 @@ function App() {
   ].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
   const logo = '/atheryon-logo.png';
   const calendarDays = useMemo(() => {
-    const center = new Date(`${today()}T12:00:00`);
+    const center = new Date(`${calendarOperationalDate}T12:00:00`);
     return Array.from({length: 241}, (_, idx) => {
       const d = new Date(center); d.setDate(center.getDate() + idx - 120);
       const iso = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-      return { iso, date:d, isToday:iso===today(), monthKey:`${d.getFullYear()}-${d.getMonth()}`, monthLabel:d.toLocaleDateString('it-IT',{month:'long',year:'numeric'}) };
+      return { iso, date:d, isToday:iso===calendarOperationalDate, monthKey:`${d.getFullYear()}-${d.getMonth()}`, monthLabel:d.toLocaleDateString('it-IT',{month:'long',year:'numeric'}) };
     });
-  }, []);
+  }, [calendarOperationalDate]);
   useEffect(() => {
     if (session && calendarView && todayRowRef.current) todayRowRef.current.scrollIntoView({block:'center', behavior:'instant'});
   }, [session, calendarView]);
@@ -802,7 +804,7 @@ function App() {
         </div>}
         <p className="schedule-hint">Per ogni turno puoi inserire più persone di qualsiasi ruolo. Le modifiche si salvano riga per riga.</p>
       </section> : calendarView ? <section className="calendar-home">
-        <div className="calendar-home-head"><div><p className="eyebrow">CALENDARIO RICOVERI</p><h1>Seleziona un giorno</h1><p className="muted">Scorri per navigare tra le date e aprire le consegne.</p></div><button className="today-jump" onClick={()=>{setDate(today()); setCalendarView(true); if(todayRowRef.current) todayRowRef.current.scrollIntoView({block:'center',behavior:'smooth'})}}>Oggi</button></div>
+        <div className="calendar-home-head"><div><p className="eyebrow">CALENDARIO RICOVERI</p><h1>Seleziona un giorno</h1><p className="muted">Scorri per navigare tra le date e aprire le consegne.</p></div><button className="today-jump" onClick={()=>{setDate(calendarOperationalDate); setCalendarView(true); if(todayRowRef.current) todayRowRef.current.scrollIntoView({block:'center',behavior:'smooth'})}}>Oggi</button></div>
         <label className="calendar-search"><CalendarDays size={18}/><span>Vai a una data lontana</span><input aria-label="Cerca una data" type="date" value={date} onChange={e=>jumpToDate(e.target.value)}/></label>
         <div className="calendar-scroll" aria-label="Calendario a scorrimento">
           {calendarDays.map((day,idx)=><React.Fragment key={day.iso}>{(idx===0 || day.monthKey!==calendarDays[idx-1].monthKey) && <div className="calendar-month" id={day.iso===date?'atheryon-calendar-date':undefined}>{day.monthLabel}</div>}<button ref={day.isToday?todayRowRef:null} className={`calendar-day ${day.isToday?'today':''} ${day.iso===date&&!day.isToday?'chosen':''}`} onClick={()=>jumpToDate(day.iso)}><span className="calendar-weekday">{day.date.toLocaleDateString('it-IT',{weekday:'short'})}</span><span className="calendar-number">{day.date.getDate()}</span><span className="calendar-year">{day.isToday?'OGGI':day.date.toLocaleDateString('it-IT',{day:'2-digit',month:'short'})}</span><span className="calendar-open">Apri <span>›</span></span></button></React.Fragment>)}

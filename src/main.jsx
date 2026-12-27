@@ -391,12 +391,29 @@ function getVenousAccessStatus(insertedAt, now = Date.now()) {
   return { active: true, due: elapsedMs >= 72 * 60 * 60 * 1000, elapsedMs };
 }
 
-function VenousAccessSummary({ patient }) {
+function useVenousAccessNow(insertedAt) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 30 * 1000);
-    return () => clearInterval(timer);
-  }, []);
+    const refresh = () => setNow(Date.now());
+    refresh();
+    const insertedMs = insertedAt ? new Date(insertedAt).getTime() : NaN;
+    const dueAt = insertedMs + 72 * 60 * 60 * 1000;
+    const timer = Number.isFinite(insertedMs) && dueAt > Date.now()
+      ? setTimeout(refresh, dueAt - Date.now())
+      : null;
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      if (timer !== null) clearTimeout(timer);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [insertedAt]);
+  return now;
+}
+
+function VenousAccessSummary({ patient }) {
+  const now = useVenousAccessNow(patient.venous_access_inserted_at);
   const status = getVenousAccessStatus(patient.venous_access_inserted_at, now);
   const inserted = status.active ? new Date(patient.venous_access_inserted_at) : null;
   const dueAt = inserted ? new Date(inserted.getTime() + 72 * 60 * 60 * 1000) : null;
@@ -418,7 +435,8 @@ function VenousAccessEditor({ patient, onSaved }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const insertedAt = patient.venous_access_inserted_at || null;
-  const status = getVenousAccessStatus(insertedAt);
+  const now = useVenousAccessNow(insertedAt);
+  const status = getVenousAccessStatus(insertedAt, now);
   async function saveTimestamp(value, successMessage) {
     setBusy(true);
     setMessage('');

@@ -1,11 +1,11 @@
-
 name: Atheryon Build Check
 
 on:
   push:
     branches:
       - atheryon-patch-test
-  workflow_dispatch:
+      - main
+  workflow_dispatch
 
 jobs:
   build:

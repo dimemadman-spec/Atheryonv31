@@ -783,3 +783,29 @@ html,body{background:#e8eee5;color:var(--holiday-ink)}
 @media(max-width:600px){
   .topbar::after{right:54px;font-size:16px}
 }
+
+
+/* Monitoraggio accesso venoso: verde fino a 72 ore esatte, poi rosso */
+.venous-access-summary,.venous-access-editor{box-sizing:border-box;width:100%;min-width:0;margin-top:10px;padding:10px 12px;border:1px solid #cbd9c8;border-radius:10px;background:#f8faf4}
+.venous-access-summary-head,.venous-access-editor-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.venous-access-summary-head strong,.venous-access-editor-heading h3{margin:0;color:#285b46;font:700 12px Manrope,sans-serif}
+.venous-access-status,.venous-access-indicator{display:inline-flex;align-items:center;border-radius:999px;padding:4px 8px;font-size:10px;font-weight:800;letter-spacing:.3px}
+.venous-access-summary.is-empty{border-color:#d5ddd5;background:#f3f5f2}
+.venous-access-summary.is-empty .venous-access-status{background:#e5eae5;color:#68776c}
+.venous-access-summary.is-empty .venous-access-dot{background:#9aa69a}
+.venous-access-summary.is-active,.venous-access-editor .venous-access-indicator.is-active{border-color:#9bc9a6;background:#edf8ef}
+.venous-access-summary.is-due,.venous-access-editor .venous-access-indicator.is-due{border-color:#e3a5a0;background:#fff0ee}
+.venous-access-summary.is-active .venous-access-status,.venous-access-indicator.is-active{background:#d8f0dc;color:#176b35}
+.venous-access-summary.is-due .venous-access-status,.venous-access-indicator.is-due{background:#f9d9d6;color:#a32929}
+.venous-access-indicator.is-empty{background:#e9eee9;color:#68776c}
+.venous-access-summary-detail{display:flex;align-items:center;gap:7px;margin-top:7px;color:#344b3b;font-size:11px;font-weight:700}
+.venous-access-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#16a34a}
+.venous-access-summary.is-due .venous-access-dot{background:#dc2626}
+.venous-access-summary>small,.venous-access-editor-heading small,.venous-access-editor-date,.venous-access-message{display:block;margin-top:5px;color:#68776c;font-size:10px;line-height:1.4}
+.venous-access-editor{margin-top:0;padding:12px;background:#f4f6ed}
+.venous-access-editor-heading{align-items:flex-start}
+.venous-access-editor-heading h3{font-size:15px;margin-bottom:3px}
+.venous-access-editor-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.venous-access-editor-actions .primary,.venous-access-remove{min-height:36px;border-radius:8px;padding:8px 11px;font:700 12px 'DM Sans';cursor:pointer}
+.venous-access-remove{border:1px solid #e1c4c0;background:#fff3f0;color:#a3483c}
+.venous-access-editor-actions button:disabled{opacity:.55;cursor:default}

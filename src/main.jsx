@@ -391,6 +391,13 @@ function getVenousAccessStatus(insertedAt, now = Date.now()) {
   return { active: true, due: elapsedMs >= 72 * 60 * 60 * 1000, elapsedMs };
 }
 
+function toLocalDateTimeInput(value = new Date()) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (!Number.isFinite(date.getTime())) return '';
+  const pad = number => String(number).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 function useVenousAccessNow(insertedAt) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -427,6 +434,7 @@ function VenousAccessSummary({ patient }) {
       <span className="venous-access-dot" aria-hidden="true"/>
       <span>{status.active ? `Inserito il ${inserted.toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}` : 'Nessun accesso registrato'}</span>
     </div>
+    {status.active && patient.venous_access_limb && <div className="venous-access-limb">Arto: <strong>{patient.venous_access_limb}</strong></div>}
     <small>{!status.active ? 'Registra l’inserimento dalla cartella clinica.' : status.due ? 'Superate 72 ore · cambio necessario' : `Cambio previsto: ${dueAt.toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}`}</small>
   </section>;
 }
@@ -435,43 +443,102 @@ function VenousAccessEditor({ patient, onSaved }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const insertedAt = patient.venous_access_inserted_at || null;
+  const [selectedAt, setSelectedAt] = useState(() => toLocalDateTimeInput(insertedAt || new Date()));
+  const [selectedLimb, setSelectedLimb] = useState(patient.venous_access_limb || '');
   const now = useVenousAccessNow(insertedAt);
   const status = getVenousAccessStatus(insertedAt, now);
-  async function saveTimestamp(value, successMessage) {
+
+  useEffect(() => {
+    setSelectedAt(toLocalDateTimeInput(patient.venous_access_inserted_at || new Date()));
+    setSelectedLimb(patient.venous_access_limb || '');
+  }, [patient.id, patient.venous_access_inserted_at, patient.venous_access_limb]);
+
+  async function saveAccess() {
+    if (!selectedAt || !selectedLimb) {
+      setMessage('Seleziona data, ora e arto dell’inserimento.');
+      return;
+    }
+    const selectedDate = new Date(selectedAt);
+    if (!Number.isFinite(selectedDate.getTime())) {
+      setMessage('Data e ora non valide.');
+      return;
+    }
+    if (selectedDate.getTime() > Date.now()) {
+      setMessage('La data e l’ora non possono essere future.');
+      return;
+    }
     setBusy(true);
     setMessage('');
+    const value = selectedDate.toISOString();
     const { data, error } = await supabase.from('patients')
-      .update({ venous_access_inserted_at: value })
+      .update({ venous_access_inserted_at: value, venous_access_limb: selectedLimb })
       .eq('id', patient.id)
-      .select('id, venous_access_inserted_at')
+      .select('id, venous_access_inserted_at, venous_access_limb')
       .single();
     if (error) {
       setMessage('Salvataggio non riuscito: ' + error.message);
     } else {
-      const updated = { id: patient.id, venous_access_inserted_at: data?.venous_access_inserted_at ?? value };
+      const updated = {
+        id: patient.id,
+        venous_access_inserted_at: data?.venous_access_inserted_at ?? value,
+        venous_access_limb: data?.venous_access_limb ?? selectedLimb
+      };
       onSaved?.(updated);
-      setMessage(successMessage);
+      setSelectedAt(toLocalDateTimeInput(updated.venous_access_inserted_at));
+      setSelectedLimb(updated.venous_access_limb);
+      setMessage(status.active ? 'Accesso aggiornato: data, ora e arto salvati.' : 'Inserimento registrato.');
     }
     setBusy(false);
   }
+
+  async function removeAccess() {
+    setBusy(true);
+    setMessage('');
+    const { error } = await supabase.from('patients')
+      .update({ venous_access_inserted_at: null, venous_access_limb: null })
+      .eq('id', patient.id);
+    if (error) {
+      setMessage('Rimozione non riuscita: ' + error.message);
+    } else {
+      onSaved?.({ id: patient.id, venous_access_inserted_at: null, venous_access_limb: null });
+      setSelectedAt(toLocalDateTimeInput(new Date()));
+      setSelectedLimb('');
+      setMessage('Accesso venoso rimosso.');
+    }
+    setBusy(false);
+  }
+
   return <section className="venous-access-editor">
     <div className="venous-access-editor-heading">
-      <div><h3>Accesso venoso</h3><small>Registra l'inserimento o la sostituzione. Il timer riparte da zero.</small></div>
+      <div><h3>Accesso venoso</h3><small>Indica l’arto e la data/ora effettiva di inserimento. Il conteggio parte da quel momento.</small></div>
       <span className={`venous-access-indicator ${status.active ? (status.due ? 'is-due' : 'is-active') : 'is-empty'}`}>
         {status.active ? (status.due ? 'DA CAMBIARE' : 'ATTIVO') : 'NON INSERITO'}
       </span>
     </div>
-    {status.active && <p className="venous-access-editor-date">Ultimo inserimento: {new Date(insertedAt).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}</p>}
+    {status.active && <p className="venous-access-editor-date">Ultimo inserimento: {new Date(insertedAt).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}{patient.venous_access_limb ? ` · ${patient.venous_access_limb}` : ''}</p>}
+    <div className="venous-access-fields">
+      <label>Arto
+        <select value={selectedLimb} onChange={event => setSelectedLimb(event.target.value)} disabled={busy}>
+          <option value="">Seleziona arto…</option>
+          <option value="Anteriore sinistro">Anteriore sinistro</option>
+          <option value="Anteriore destro">Anteriore destro</option>
+          <option value="Posteriore sinistro">Posteriore sinistro</option>
+          <option value="Posteriore destro">Posteriore destro</option>
+        </select>
+      </label>
+      <label>Data e ora effettive di inserimento
+        <input type="datetime-local" value={selectedAt} max={toLocalDateTimeInput(new Date())} onChange={event => setSelectedAt(event.target.value)} disabled={busy}/>
+      </label>
+    </div>
     <div className="venous-access-editor-actions">
-      <button type="button" className="primary" disabled={busy} onClick={() => saveTimestamp(new Date().toISOString(), status.active ? 'Sostituzione registrata: conteggio ripartito da zero.' : 'Inserimento registrato.')}>
-        {busy ? 'Salvataggio…' : status.active ? 'Registra sostituzione' : 'Registra inserimento'}
+      <button type="button" className="primary" disabled={busy || !selectedAt || !selectedLimb} onClick={saveAccess}>
+        {busy ? 'Salvataggio…' : status.active ? 'Salva data / arto' : 'Registra inserimento'}
       </button>
-      {status.active && <button type="button" className="venous-access-remove" disabled={busy} onClick={() => saveTimestamp(null, 'Accesso venoso rimosso.')}>Rimuovi accesso</button>}
+      {status.active && <button type="button" className="venous-access-remove" disabled={busy} onClick={removeAccess}>Rimuovi accesso</button>}
     </div>
     {message && <small className="venous-access-message" role="status">{message}</small>}
   </section>;
 }
-
 
 function App() {
   const [session, setSession] = useState(null);

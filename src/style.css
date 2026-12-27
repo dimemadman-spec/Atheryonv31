@@ -809,3 +809,13 @@ html,body{background:#e8eee5;color:var(--holiday-ink)}
 .venous-access-editor-actions .primary,.venous-access-remove{min-height:36px;border-radius:8px;padding:8px 11px;font:700 12px 'DM Sans';cursor:pointer}
 .venous-access-remove{border:1px solid #e1c4c0;background:#fff3f0;color:#a3483c}
 .venous-access-editor-actions button:disabled{opacity:.55;cursor:default}
+
+
+/* Accesso venoso: scelta arto e data/ora retroattiva */
+.venous-access-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px;margin-top:12px}
+.venous-access-fields label{display:grid;gap:6px;min-width:0;color:#52665f;font-size:11px;font-weight:700}
+.venous-access-fields select,.venous-access-fields input{box-sizing:border-box;width:100%;min-width:0;min-height:40px;padding:9px 10px;border:1px solid #d5e0da;border-radius:8px;background:#fff;color:#24352f;font:500 13px 'DM Sans',sans-serif}
+.venous-access-fields input{color-scheme:light}
+.venous-access-limb{margin-top:5px;color:#52665f;font-size:10px}
+.venous-access-limb strong{color:#344b3b}
+@media(max-width:520px){.venous-access-fields{grid-template-columns:minmax(0,1fr)}}

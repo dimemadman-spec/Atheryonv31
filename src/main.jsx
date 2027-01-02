@@ -892,6 +892,12 @@ function App() {
   useEffect(() => {
     if (session && calendarView && todayRowRef.current) todayRowRef.current.scrollIntoView({block:'center', behavior:'instant'});
   }, [session, calendarView]);
+  // Dopo la selezione di un giorno, riporta la pagina all'inizio: il calendario
+  // verticale centra la data corrente e altrimenti la Home del giorno eredita
+  // quella posizione di scorrimento, aprendosi a metà schermata.
+  useEffect(() => {
+    if (session && !calendarView) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [session, calendarView, date]);
   function jumpToDate(value) { setDate(value); setCalendarView(false); }
 
   if (!supabase) return <div className="setup"><div className="brand"><img src={logo} alt="Logo Atheryon" style={{objectFit:'contain',borderRadius:0,background:'transparent',display:'block'}}/><span>ATHERYON</span></div><h1>Configurazione necessaria</h1><p>Inserisci URL e Publishable key di Supabase nel file <code>.env</code> seguendo il README del progetto.</p></div>;

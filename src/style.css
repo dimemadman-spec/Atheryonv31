@@ -857,3 +857,11 @@ html,body{background:#e8eee5;color:var(--holiday-ink)}
  .animal-index-card-info strong{font-size:10px}
  .animal-index-card-info small{font-size:7.5px}
 }
+
+/* Banner indice cani/gatti integrati nella barra dei pazienti */
+.toolbar .animal-index-banners{flex:1;min-width:0;max-width:440px;margin:0 12px;gap:8px}
+.toolbar .animal-index-banner{min-height:62px;padding:8px 10px;gap:7px;border-radius:11px}
+.toolbar .animal-index-banner .animal-index-emoji{font-size:21px}
+.toolbar .animal-index-banner strong{font-size:12px}
+.toolbar .animal-index-banner small{font-size:8px}
+@media(max-width:600px){.toolbar .animal-index-banners{width:100%;max-width:none;margin:0;gap:8px}.toolbar .animal-index-banner{min-height:60px;padding:8px 7px}}

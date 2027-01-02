@@ -987,7 +987,7 @@ function App() {
         </div>
         {previousDayHandover.length === 0 ? <p className="handover-empty">Nessun aggiornamento del turno precedente per i ricoverati attivi.</p> : <div className="handover-list">
           {previousDayHandover.map(({patient,med,nurse}) => <article className="handover-patient" key={patient.id}>
-            <strong>{patient.animal_name}</strong><small>{[patient.species,patient.sex,patient.age].filter(Boolean).join(' · ')}</small>
+            <strong>{patient.animal_name}</strong><small>{[patient.breed,patient.sex,patient.age].filter(Boolean).join(' · ')}</small>
             {med.map(u=><div className="handover-note med" key={`med-${u.id}`}><small>Medico · {formatPersonName(u.author_label) || (u.author_id === session.user.id ? formatPersonName(session.user.email) : 'Personale')} · {new Date(u.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small>{u.update_text && <p>{u.update_text}</p>}{u.audio_path && <AudioUpdatePlayer audioPath={u.audio_path}/>}</div>)}
             {nurse.map(u=><div className="handover-note nurse" key={`nurse-${u.id}`}><small>Infermieristico · {u.shift} · {formatPersonName(u.author_label) || 'Personale'} · {new Date(u.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small>{u.note_text && <p>{u.note_text}</p>}{u.audio_path && <AudioUpdatePlayer audioPath={u.audio_path}/>}</div>)}
           </article>)}

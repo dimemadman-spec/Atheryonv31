@@ -819,3 +819,30 @@ html,body{background:#e8eee5;color:var(--holiday-ink)}
 .venous-access-limb{margin-top:5px;color:#52665f;font-size:10px}
 .venous-access-limb strong{color:#344b3b}
 @media(max-width:520px){.venous-access-fields{grid-template-columns:minmax(0,1fr)}}
+
+
+/* Indice rapido dei pazienti ricoverati: accesso separato per cani e gatti */
+.animal-index-banners{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0 18px}
+.animal-index-banner{display:flex;align-items:center;gap:12px;min-width:0;min-height:88px;padding:15px;border:1px solid #d5e2dc;border-radius:15px;text-align:left;cursor:pointer;box-shadow:0 3px 12px rgba(34,65,52,.06);transition:transform .15s ease,box-shadow .15s ease}
+.animal-index-banner:active{transform:scale(.985)}
+.animal-index-banner.dogs{background:linear-gradient(135deg,#edf6ed,#f8fbf6);border-color:#cbdcc9}
+.animal-index-banner.cats{background:linear-gradient(135deg,#edf3f8,#f8fafc);border-color:#d0dce8}
+.animal-index-emoji{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.8);font-size:25px}
+.animal-index-banner>span:nth-child(2){display:grid;gap:4px;min-width:0}
+.animal-index-banner strong{font:800 15px Manrope,sans-serif;letter-spacing:.7px;color:#294c3d}
+.animal-index-banner small{font-size:10px;color:#65776b;line-height:1.3}
+.animal-index-arrow{margin-left:auto;font-size:28px;line-height:1;color:#6b8273}
+.animal-index-page{padding:4px 0 18px}
+.animal-index-heading{display:grid;gap:14px;margin-bottom:16px}
+.animal-index-heading h1{margin:2px 0 4px}
+.animal-index-search{display:flex;align-items:center;gap:9px;margin:0 0 14px;padding:0 12px;min-height:44px;border:1px solid #d7e1da;border-radius:10px;background:#fff;color:#718078}
+.animal-index-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:10px 0;color:#25382e;font:500 13px 'DM Sans',sans-serif}
+.animal-index-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.animal-index-card{display:flex;align-items:center;gap:10px;min-width:0;padding:10px;border:1px solid #dce6de;border-radius:12px;background:#fff;text-align:left;cursor:pointer;box-shadow:0 2px 8px rgba(35,65,48,.045)}
+.animal-index-card:active{background:#f4f8f3}
+.animal-index-avatar{width:54px;height:54px;flex:0 0 54px;border-radius:10px;overflow:hidden}
+.animal-index-card-info{display:grid;gap:4px;min-width:0;flex:1}
+.animal-index-card-info strong{color:#263c30;font:700 13px Manrope,sans-serif;overflow-wrap:anywhere}
+.animal-index-card-info small{color:#718078;font-size:10px;line-height:1.3;overflow-wrap:anywhere}
+.animal-index-card-arrow{flex:0 0 auto;color:#718078;font-size:22px}
+@media(max-width:560px){.animal-index-banners{gap:8px;margin:10px 0 14px}.animal-index-banner{min-height:78px;padding:10px;gap:8px}.animal-index-emoji{flex-basis:34px;width:34px;height:34px;font-size:21px}.animal-index-banner strong{font-size:13px}.animal-index-banner small{font-size:9px}.animal-index-grid{grid-template-columns:minmax(0,1fr)}.animal-index-card{padding:9px}.animal-index-avatar{width:52px;height:52px;flex-basis:52px}}
